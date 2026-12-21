@@ -29,6 +29,8 @@ jobs:
           cp index.html imprint.html privacy.html 404.html CNAME robots.txt sitemap.xml _site/
           cp -r assets/css assets/js assets/fonts _site/assets/
           cp assets/img/*.webp assets/img/favicon.svg assets/img/favicon-32.png assets/img/apple-touch-icon.png _site/assets/img/
+          cp -r pralinen _site/
+          find _site/pralinen -name '*.json' -delete
 
       - name: Check every local link resolves
         shell: python
@@ -45,12 +47,12 @@ jobs:
                   target = target / "index.html"
               if not target.exists():
                   missing.append(f"{src}: {ref}")
-          for page in site.glob("*.html"):
+          for page in site.rglob("*.html"):
               html = page.read_text()
               for attr, val in re.findall(r'(href|src|srcset)="([^"]*)"', html):
                   refs = [part.split()[0] for part in val.split(",") if part.strip()] if attr == "srcset" else [val]
                   for ref in refs:
-                      check(ref, site, page.name)
+                      check(ref, page.parent, str(page.relative_to(site)))
           css = site / "assets/css/style.css"
           text = re.sub(r"url\((['\"])data:.*?\1\)", "", css.read_text(), flags=re.S)
           for ref in re.findall(r"url\(['\"]?([^)'\"]+)", text):
