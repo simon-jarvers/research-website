@@ -36,7 +36,7 @@ Stance: evidence-first and open about his own position. He is not a neutral obse
 
 ## Capabilities and Constraints
 
-- **One page**, in this order: hero → about text → two personal photos → research → footer. No subpages besides the legally required Imprint and Privacy pages and a 404.
+- **One page**, in this order: hero → about text → two personal photos → research → footer. No subpages besides the legally required Imprint and Privacy pages, a 404, and the unlisted Christmas praline page (`/pralinen/`, German, noindex), which is reached by QR code from the gift card and by one link in the about text.
 - **Hero:** the hand-drawn sign, the line "PhD researcher in AI governance at TU Munich.", and contact icons (email, LinkedIn, Google Scholar).
 - **Research:** "Scalable Governance" (initiative blurb, then papers newest first, each collapsed by default and expandable to authors, venue, abstract, and link) and "AI in research" (marked exploratory; one framing sentence plus an unnamed study under review).
 - **Nav:** About · Research · Contact, as in-page anchors.
@@ -58,7 +58,7 @@ Stance: evidence-first and open about his own position. He is not a neutral obse
 - **About text (approved wording):**
   > AI is a transformative, general-purpose technology that we need to make safe and beneficial for everyone. I am currently interested in two areas: how to govern AI well, and understanding its impact on society. I am a PhD researcher at the Professorship for Societal Computing at TU Munich. I also work embedded as an AI governance specialist at an AI startup, which lets me study governance from the inside through action research.
   >
-  > Outside of research, I love spending time in nature, building my own furniture, and trying to beat my personal records as a hobby powerlifter.
+  > Outside of research, I love spending time in nature, building my own furniture, making pralines every Christmas (linked to `/pralinen/`), and trying to beat my personal records as a hobby powerlifter.
 - **Scalable Governance blurb (approved wording):**
   > I am building Scalable Governance, a research initiative with the goal of scaling AI governance to the pace of rapidly increasing capability and volume of AI systems. My research so far studies this at the level of the organisations that build AI: how teams turn regulation into practice, who shapes what compliance means, and how AI agents can do governance work under human oversight. More information will follow once the initiative is founded and public.
 - **AI in research (approved wording):**
