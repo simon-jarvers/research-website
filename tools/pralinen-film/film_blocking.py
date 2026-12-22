@@ -22,7 +22,7 @@ def sammeln(objs): return list(objs)
 def baueTuete(info,pfad):  # needs the pralines only as shapes to lie against
     F0=FR[0]; trees=[]
     for i,n in enumerate(NAMEN): me=body(KIND.get(n,'kugel'),SEED[n]); m=Matrix.LocRotScale(pos(F0['p'][i]['root']),quat(F0['p'][i]['root']),None); trees.append((BVHTree.FromPolygons([m@v.co for v in me.vertices],[q.vertices[:] for q in me.polygons]),pos(F0['p'][i]['root'])))
-    flach=lambda A:np.c_[A[:,:2],np.where(A[:,2]>NKH+.3,NKH+.3+(A[:,2]-NKH-.3)*.6,A[:,2])]
+    flach=lambda A:np.c_[A[:,:2],np.where(A[:,2]>NKH+.3,NKH+.3+(A[:,2]-NKH-.3)*.94,A[:,2])]
     zu=bag(trees); of=bag(trees,auf=1.); A_=flach(np.array([v.co[:] for v in zu.data.vertices])); B_=np.array([v.co[:] for v in of.data.vertices]); B_[:,2]=np.where(B_[:,2]>5,5+(B_[:,2]-5)*.55,B_[:,2]); bpy.data.objects.remove(of); np.savez(pfad+'.npz',A=A_,B=B_); info['zu']=zu.name; return zu
 def bauen(pfad):  # everything once; the workers only open the file
     M=materials(); Z=zmats(); F0=FR[0]; trees=[]; info={'M':{k:m.name for k,m in M.items()},'Z':{k:(m.name if hasattr(m,'name') else None) for k,m in Z.items()},'P':[]}

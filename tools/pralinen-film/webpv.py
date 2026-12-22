@@ -3,7 +3,7 @@ import sys,os,glob,importlib.util
 sp=importlib.util.spec_from_file_location('packen',os.path.join(os.path.dirname(os.path.abspath(__file__)),'seite/packen.py')); A=sys.argv[:]; sys.argv=['',A[1],A[2]]; m=importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
 from multiprocessing import Pool
 from PIL import Image; import numpy as np; from scipy.ndimage import gaussian_filter
-LUFT=range(13,155)  # frames in which the bag's floor is out of sight: its soft shadow would only be a smudge
+LUFT=range(13,157)  # frames in which the bag's floor is out of sight: its soft shadow would only be a smudge
 def bild(f):
     im=m.bild(f); n=os.path.basename(f)[:-4]
     if n.isdigit() and int(n) in LUFT:

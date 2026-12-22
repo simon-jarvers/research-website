@@ -18,7 +18,7 @@ let R = frisch(); try { let g = JSON.parse(localStorage.getItem('blocking-5')); 
 // How each praline breaks: the cut runs along the line of sight and the praline opens like a book, hinged at the back, but never evenly.
 // One half leads and shows its inside, the other hangs back. Per half, left then right:
 // [turn of the inside to us, lean to its side, tip towards (+) or away (-), height, nearness], then the gap between them.
-const LIEGT = { 5: 250 / 57.2958, 6: 10 / 57.2958 }, SCHWEBT = { 5: -.35 + 2 * Math.PI, 6: -.35 }; // turn of the two marzipans in the bag and in the group
+const LIEGT = { 5: 250 / 57.2958, 6: .35 }, SCHWEBT = { 5: -.35 + 2 * Math.PI, 6: -.35 }; // turn of the two marzipans in the bag and in the group
 const RAD = [1.06, 1.06, 1.06, 1.06, 1.06, 1.45, 1.2]; // room each one needs while flying
 const POSE = [
   { l: [1.16, .05, .06, .16, .25], r: [.66, .42, -.22, -.26, -.35], g: .20 }, { l: [.58, .10, .26, .30, -.45], r: [1.14, .24, -.10, -.18, .30], g: .16 },
@@ -47,6 +47,8 @@ const clip = new T.Group(), falz = []; { const m = new T.MeshStandardMaterial({ 
 { // six in the bag, stacked as in the first small bag (pack() in tuete.py), marzipan turned by t_pack.py so that it touches nobody; the two marzipans share one place, because a bag holds one of them
   const r = rng(29), X = [[0.08, 2.43, 0.79], [-0.08, 1.0, -0.79], [1.39, 2.43, -0.79], [-1.39, 2.57, -0.64], [-1.39, 1.0, 0.79], [1.23, 0.4, 0.53], [1.33, 0.6, 0.73]].map(a => V(...a));
   P.forEach((p, i) => { p.pack = X[i]; const f = i > 4 ? .12 : 1; p.q0 = new T.Quaternion().setFromEuler(new T.Euler((.45 + (r() - .5) * .8) * f, i > 4 ? (r() - .5) * .3 : (r() - .5) * 1.5, (r() - .5) * f, 'YXZ')); p.achse = V(r() - .5, r() - .5, r() - .5).normalize(); });
+  // tipped towards the viewer as in the review picture, so the toppings show
+  [[0.3916, 0.0846, 0.0725, 0.9134], [0.391, -0.113, -0.141, 0.9025], [0.2446, -0.037, -0.1448, 0.958], [0.4584, 0.0672, 0.0216, 0.8859], [0.3828, 0.0737, -0.1955, 0.8999]].forEach((q, i) => P[i].q0.set(...q));
   P[5].q0.setFromEuler(new T.Euler(0, LIEGT[5], 0)); P[6].q0.setFromEuler(new T.Euler(0, LIEGT[6], 0));
   [...P].sort((a, b) => b.pack.y - a.pack.y).forEach((p, k) => p.rang = k); P[5].rang = P[6].rang = Math.min(5, P[5].rang, P[6].rang); P.forEach(p => { if (p.rang > 5) p.rang = 5; }); }
 
@@ -74,12 +76,13 @@ function baue() {
   const bx = quer ? -3.1 : 0, bz = quer ? 25 * f : 33 * f / 1.35, by = quer ? 5.1 : 7.4, mitte = quer ? 12.7 : 16.2, gz = quer ? Math.max(27, 40 / kam.aspect) : Math.max(41, 15.2 / kam.aspect * 1.25), 
     // stored as the point the camera looks at, its distance and its angles, so the aim stays steady while it moves
     K = (t, x, y, z, el, a = 0, b = 0, D = z) => { const p = el + b; tasten.push([t, x - Math.sin(a) * Math.cos(p) * D, y + Math.sin(p) * D, z - Math.cos(a) * Math.cos(p) * D, D, a, p]); }; tasten = [];
-  K(0, bx - .4, by, bz, -.05, -.02); K(.45, bx + .2, by + .3, bz, -.05, .01); K(1.0, 0, mitte, gz, -.01); K(1.36, 0, mitte, gz * .98, 0);
+  const B = (t, x, k, a) => quer ? K(t, x, 4.8 + Math.sin(.17) * 25.4 * k, Math.cos(.17) * 25.4 * k, -.17, a) : K(t, x, by, bz * k, -.05, a); // the bag, seen slightly from above
+  B(0, bx - .4, 1, -.02); B(.45, bx + .2, 1, .01); K(1.0, 0, mitte, gz, -.01); K(1.36, 0, mitte, gz * .98, 0);
   ruhe.forEach((r, i) => { const pos = (al, be, k) => [r.c.x + r.d * k * Math.sin(al) * Math.cos(be), r.c.y + r.d * k * Math.sin(be), r.c.z + r.d * k * Math.cos(al) * Math.cos(be)];
     K(start(i) + .20, ...pos(r.arc, r.tilt, 1.03), 0, r.arc, -r.tilt, r.d * 1.03); K(start(i) + .84, ...pos(-r.arc, r.tilt * .5, .97), 0, -r.arc, -r.tilt * .5, r.d * .97); });
-  K(F + .40, 0, mitte, gz * .98, 0); K(F + .72, 0, mitte, gz, -.01); K(F + 1.25, bx, by, bz, -.05); K(ENDE, bx - .3, by, bz * .99, -.05, -.01);
+  K(F + .40, 0, mitte, gz * .98, 0); K(F + .72, 0, mitte, gz, -.01); B(F + 1.25, bx, 1, 0); B(ENDE, bx - .3, .99, -.01);
   // words
-  const k = .01; worte.forEach(({ o, e }, i) => { let g = 1; if (i === 0 || i > N) { g = quer ? 1.95 : 1.55; e.style.width = quer ? '460px' : '430px'; o.position.set((quer ? bx - 9.4 : -3.4), quer ? 5.3 : 13.2, quer ? 0 : -1); o.rotation.set(0, quer ? .16 : 0, 0); }
+  const k = .01; worte.forEach(({ o, e }, i) => { let g = 1; if (i === 0 || i > N) { g = quer ? 1.95 : 1.55; e.style.width = quer ? '460px' : '430px'; o.position.set((quer ? bx - 9.4 : -3.4), quer ? 5.3 : 13.2, quer ? 0 : -1); o.rotation.set(quer ? -.13 : 0, quer ? .16 : 0, 0); }
     else { const r = ruhe[i - 1]; g = r.text * (quer ? 1 : .92); e.style.width = quer ? '400px' : '370px'; o.position.copy(r.c).add(quer ? V(r.s > 0 ? -4.55 : .72, 0, -.3) : V(-1.72, -2.85, .2)); o.rotation.set(0, quer ? r.s * .2 : 0, 0); } o.scale.setScalar(k * g); o.ruhe = o.position.clone(); });
   // ingredients: far ones near the words, near ones only on the outer side
   P.forEach((p, i) => { const r = ruhe[i], tief = [-3.5, 2.6, -1.6, 1.4, -5.5, 3.4, -2.6, .8, -4.4, 1.9, -6]; p.zu.position.copy(p.ort); p.zu.children.forEach((o, n) => { const u = o.userData; let x = u.ziel.x * r.s * (quer ? 1.12 : .62), y = u.ziel.y * (quer ? 1.12 : 1.25), z = tief[n % 11]; if (x * r.s < .4 || !quer) z = -Math.abs(z); if (z > 0) { x *= 1.15; y *= 1.1; if (quer && n === 1 && i % 2) { z = r.d * .42; x *= 1.12; y *= 1.05; } } if (n === 3 && quer) { x = -r.s * 4.3; y = 1.75; z = 1.6; } const q = 1 - z / r.d; u.z2 = V(x * q, y * q, z).multiplyScalar(r.spread); }); });
