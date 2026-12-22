@@ -11,20 +11,19 @@ const N = 7, T0 = 1.9, F = T0 + N, ENDE = F + 1.75, start = i => T0 + i;
 
 /* ---------- what can be directed ---------- */
 const STANDARD = { dist: 12.5, arc: .09, tilt: .05, gap: 1, spread: 1, open: .36, text: 1, turn: 1, side: 1 };
-const REGLER = { dist: ['Camera distance', 8, 20, .5], arc: ['Camera turn', 0, .5, .01], tilt: ['Camera height', -.4, .4, .01], gap: ['Halves apart', .6, 1.6, .05], turn: ['Second half turned away', 0, 1.6, .05], spread: ['Ingredient spread', .6, 1.6, .05], open: ['Opening length', .15, .6, .01], text: ['Text size', .6, 1.5, .05] };
+const REGLER = { dist: ['Camera distance', 8, 20, .5], arc: ['Camera turn', 0, .5, .01], tilt: ['Camera height', -.4, .4, .01], gap: ['Halves apart', .6, 1.6, .05], turn: ['Halves turned away', 0, 1.6, .05], spread: ['Ingredient spread', .6, 1.6, .05], open: ['Opening length', .15, .6, .01], text: ['Text size', .6, 1.5, .05] };
 const frisch = () => ({ scroll: 2.4, scenes: texte.map((_, i) => ({ ...STANDARD, side: i % 2 ? 1 : -1, arc: i % 2 ? .09 : -.09, tilt: [.04, -.10, .10, -.14, .03, .14, .02][i] })) });
 let R = frisch(); try { let g = JSON.parse(localStorage.getItem('blocking-5')); if (!g && (g = JSON.parse(localStorage.getItem('blocking-4')))) g.scenes.forEach(r => { r.side *= -1; r.arc *= -1; }); if (g?.scenes?.length === N) { R = g; R.scenes.forEach(r => { r.turn ??= 1; }); } } catch {}
 
-// How each praline breaks: position and turn of the back half (h) and the front half (v). A front half at y = 3.0 shows its full face,
-// around 2.1 a three-quarter view, around 1.7 almost only its edge. No two are alike.
+// How each praline breaks: the cut runs along the line of sight and the praline opens like a book, hinged at the back, but never evenly.
+// One half leads and shows its inside, the other hangs back. Per half, left then right:
+// [turn of the inside to us, lean to its side, tip towards (+) or away (-), height, nearness], then the gap between them.
+const RAD = [1.06, 1.06, 1.06, 1.06, 1.06, 1.45, 1.2]; // room each one needs while flying
 const POSE = [
-  { h: [-1.02, .28, 0], hr: [.04, .10, .06], v: [1.12, -.45, .5], vr: [-.10, 2.12, .22] },
-  { h: [-1.10, .42, -.7], hr: [.02, .80, -.08], v: [.72, -.50, 1.0], vr: [-.08, 2.95, .14] },
-  { h: [-.95, .34, .1], hr: [.06, .16, .10], v: [1.05, -.72, .3], vr: [-.95, 2.55, .30] },
-  { h: [-.72, -.34, .7], hr: [.02, .26, -.10], v: [1.05, .62, -1.0], vr: [.10, 2.30, -.26] },
-  { h: [-1.12, .10, 0], hr: [.05, .58, .14], v: [1.10, -.22, .2], vr: [-.05, 2.02, -.10] },
-  { h: [-.90, .46, -.2], hr: [.30, .12, .10], v: [.95, -.62, .6], vr: [.12, 2.62, -.26] },
-  { h: [-1.00, -.10, .3], hr: [.10, .14, .04], v: [1.18, .12, -.3], vr: [-.12, 1.82, .20] }];
+  { l: [1.16, .05, .06, .16, .25], r: [.66, .42, -.22, -.26, -.35], g: .20 }, { l: [.58, .10, .26, .30, -.45], r: [1.14, .24, -.10, -.18, .30], g: .16 },
+  { l: [1.10, .30, -.16, -.20, .20], r: [.74, -.04, .28, .26, -.40], g: .22 }, { l: [.70, .46, -.12, -.30, -.20], r: [1.18, .02, .10, .14, .15], g: .18 },
+  { l: [1.20, -.04, .14, .06, .30], r: [.54, .30, .20, .30, -.50], g: .20 }, { l: [.72, .02, .10, .34, -.30], r: [1.08, .24, -.12, -.24, .30], g: .16 },
+  { l: [1.12, .22, .08, -.18, .25], r: [.62, .06, -.24, .28, -.35], g: .24 }];
 
 /* ---------- stage ---------- */
 const hinten = $('hinten'), vorn = $('vorn'), ch = hinten.getContext('2d'), cv = vorn.getContext('2d');
@@ -44,12 +43,9 @@ const film = tuetenModell(); film.material.envMapIntensity = .5; tuete.add(film)
 // clip: middle plate, two shoulders, two tips; only the creases bend
 const clip = new T.Group(), falz = []; { const m = new T.MeshStandardMaterial({ color: '#e0a93a', metalness: 1, roughness: .25, side: 2 }), platte = w => new T.Mesh(new T.BoxGeometry(w, .5, .03), m); clip.add(platte(.6));
   for (const s of [-1, 1]) { const a = new T.Group(), b = new T.Group(), p = platte(.38), q = platte(.34); a.position.x = s * .3; p.position.x = s * .19; b.position.x = s * .38; q.position.x = s * .17; b.add(q); a.add(p, b); clip.add(a); falz.push([a, b, s]); } tuete.add(clip); }
-{ // all seven in the bag, settled once as in the first one-shot; the flat almond one lies level
-  const r = rng(29), order = [5, 0, 6, 1, 3, 2, 4], d = V(0, 0, 0), rad = P.map((_, i) => i > 4 ? 1.12 : 1.02), flach = (i, j) => i === 5 || j === 5 ? .62 : 1;
-  const X = P.map((_, i) => { const k = order.indexOf(i); return V((k % 2 ? 1 : -1) * (.6 + r() * .9), 1 + k * 1.1, (k % 3 - 1) * .9); });
-  for (let k = 0; k < 3200; k++) { X.forEach(v => v.y -= .01); for (let q = 0; q < 4; q++) { for (let i = 0; i < 7; i++) for (let j = 0; j < i; j++) { d.subVectors(X[i], X[j]); const f = flach(i, j); d.y /= f; const l = d.length() || 1, m = rad[i] + rad[j] - l; if (m > 0) { d.multiplyScalar(m / l / 2); d.y *= f; X[i].add(d); X[j].sub(d); } }
-    X.forEach((v, i) => { const a = i === 5 ? 1.5 : rad[i] + .1, b = i === 5 ? 1 : a; v.x = clamp(v.x, -BAG.a + a, BAG.a - a); v.z = clamp(v.z, -BAG.d + b, BAG.d - b); v.y = Math.max(v.y, i === 5 ? .42 : i === 6 ? .66 : 1); }); } }
-  P.forEach((p, i) => { p.pack = X[i]; const f = i > 4 ? .12 : 1; p.q0 = new T.Quaternion().setFromEuler(new T.Euler((.45 + (r() - .5) * .8) * f, i > 4 ? (r() - .5) * .3 : r() * 6, (r() - .5) * f, 'YXZ')); p.achse = V(r() - .5, r() - .5, r() - .5).normalize(); });
+{ // all seven in the bag, stacked by packen7.py so that every one stays inside the film
+  const r = rng(29), X = [[-1.65, 2.363, -1.0], [0.055, 1.522, -0.193], [1.65, 1.0, 1.0], [1.65, 2.56, -1.0], [-1.65, 1.405, 1.0], [-0.261, 0.42, 0.917], [-1.59, 0.62, -0.94]].map(a => V(...a));
+  P.forEach((p, i) => { p.pack = X[i]; const f = i > 4 ? .12 : 1; p.q0 = new T.Quaternion().setFromEuler(new T.Euler((.45 + (r() - .5) * .8) * f, i > 4 ? (r() - .5) * .3 : (r() - .5) * 1.5, (r() - .5) * f, 'YXZ')); p.achse = V(r() - .5, r() - .5, r() - .5).normalize(); });
   [...P].sort((a, b) => b.pack.y - a.pack.y).forEach((p, k) => p.rang = k); }
 
 const NAH = [1, .9, 1.06, .87, 1.04, .93, 1];
@@ -69,7 +65,7 @@ function baue() {
   $('film').style.height = `calc(${ENDE * R.scroll * 100}vh + 100vh)`;
   const f = quer ? Math.max(1, 1.62 / kam.aspect) : Math.max(1.35, .72 / kam.aspect);
   const breit = [[-5.6, 15.2, 0], [-3.1, 11.9, 1.4], [-1.2, 16.4, -1.6], [.7, 12.9, .8], [2.6, 16, 0], [4.6, 12.2, -1], [6.4, 15.1, 1]], hoch = [[-1.5, 23.6, 0], [1.4, 21.8, .6], [-1.1, 19.4, 1], [1.7, 17.4, -.6], [-1.6, 15, .4], [1.2, 13, .8], [-1, 10.7, 0]], ORT = i => V(...(quer ? breit : hoch)[i]);
-  ruhe = texte.map((_, i) => { const r = R.scenes[i], s = r.side, pr = quer ? V(s * 2.45, 0, 0) : V(s * .15, 1.75, 0); return { ...r, d: r.dist * f * (quer ? NAH[i] : Math.max(1, NAH[i])), c: ORT(i).sub(pr), s, pr }; });
+  ruhe = texte.map((_, i) => { const r = R.scenes[i], s = r.side, pr = quer ? V(s * 2.45, 0, 0) : V(s * .15, 1.75, 0); return { ...r, d: r.dist * f * (quer ? NAH[i] : i === 5 ? 1.12 : Math.max(1, NAH[i])), c: ORT(i).sub(pr), s, pr }; });
   P.forEach((p, i) => { const r = ruhe[i], a = p.pack; const o = p.ort = ORT(i);
     p.bahn = new T.CatmullRomCurve3([a, V(a.x * .6, 5.4, a.z * .5), V(o.x * .12, 8.2, o.z * .3), V(o.x * .72, o.y + .5, o.z), o], false, 'centripetal'); });
   // time, x y z, pitch of the whole view, then turn (a) and height (b) around the subject, roll
@@ -107,20 +103,28 @@ function zeichne() {
   const vi = clamp(Math.floor(t - T0 - .84), -1, N - 2), blick = P[Math.max(0, vi)].ort.clone(), weite = st(T0 - .5, T0 + .16, t) * (1 - st(F - .14, F + .36, t)); if (vi >= 0) blick.lerp(P[vi + 1].ort, st(start(vi) + .84, start(vi) + 1.2, t));
   tuete.position.y = quer ? 0 : -8 * weite;
   const linse = (quer ? 8.2 : 9) * Math.max(...ruhe.map(r => r.d)) / (quer ? 13.2 : 20);
+  // where each one is on its way out of the bag (or back); then they push each other aside, so that none passes through another
+  const weg = P.map((p, i) => { const s0 = .47 + p.rang * .062, z = F + .44 + (6 - p.rang) * .06, runter = clamp((t - z) / .46), g1 = t < 5 ? st(s0, s0 + .5, t) : 1 - (.4 * runter * runter * (3 - 2 * runter) + .6 * runter ** 1.6);
+    p.g1 = g1; const o = p.bahn.getPointAt(clamp(g1)); o.y += Math.sin(t * 2.2 + i * 1.7) * .14 * st(.7, 1, g1); return o; });
+  if (P.some(p => p.g1 > .001 && p.g1 < .999)) for (let k = 0; k < 40; k++) for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) {
+    const soll = Math.min(RAD[i] + RAD[j], P[i].pack.distanceTo(P[j].pack)); v1.subVectors(weg[i], weg[j]); const l = v1.length() || .01; if (l >= soll) continue;
+    const a = P[i].g1 > .001 ? 1 : 0, b = P[j].g1 > .001 ? 1 : 0; if (!(a + b)) continue; v1.multiplyScalar((soll - l) / l / (a + b)); weg[i].addScaledVector(v1, a); weg[j].addScaledVector(v1, -b); }
   P.forEach((p, i) => { const w = ruhe[i], ti = start(i); let o, fokus = 0, oeffnen = 0; p.root.visible = true; p.root.scale.setScalar(1);
     // out of the bag and up to a fixed place in the group; at the end the same way back
-    const s0 = .52 + p.rang * .045, z = F + .48 + (6 - p.rang) * .05, runter = clamp((t - z) / .46), g1 = t < 5 ? st(s0, s0 + .5, t) : 1 - (.4 * runter * runter * (3 - 2 * runter) + .6 * runter ** 1.6);
+    const g1 = p.g1;
     fokus = st(ti - .02, ti + .22, t) * (1 - st(ti + .82, ti + .98, t)); oeffnen = Math.min(clamp((t - ti - .20) / w.open), 1 - clamp((t - ti - .66) / .24)); p.fokus = fokus;
-    p.bahn.getPointAt(clamp(g1), p.root.position); p.root.position.y += Math.sin(t * 2.2 + i * 1.7) * .14 * st(.7, 1, g1);
+    p.root.position.copy(weg[i]);
     // the lens: everything further than a praline's width from the point of attention moves outwards
     if (weite > .001) { v1.subVectors(p.root.position, blick); const z = v1.z; v1.z = 0; const l = v1.length() || 1; p.root.position.addScaledVector(v1, weite * linse * st(.5, 3.2, l) / l); }
-    q1.setFromAxisAngle(p.achse, (g1 * 2.2 + (t - s0) * .5) * st(0, .5, g1)); p.root.quaternion.copy(q1).multiply(p.q0);
+    q1.setFromAxisAngle(p.achse, g1 * Math.PI * 2 + .22 * Math.sin(t * 1.6 + i * 2) * st(.6, 1, g1)); p.root.quaternion.copy(q1).multiply(p.q0);
     // calm opening: a crack, then both halves drift apart and the front one turns its face to us
-    const spalt = st(0, .22, oeffnen), dr = st(.10, 1, oeffnen), s = w.s, G = w.gap * (p.rund ? 1 : .95); e1.set(lerp(.42, p.rund ? .16 : .34, dr), lerp(-1.3, -.14, st(ti - .3, ti + .5, t)) - (t - ti - .5) * .25 - (quer ? (w.s - (i % 2 ? -1 : 1)) * .2 : 0), 0); q3.setFromEuler(e1); p.root.quaternion.slerp(q3, fokus);
-    const po = POSE[i], tn = w.turn, hq = (a, k) => quer ? a[k] : [a[0] * .42, a[0] < 0 ? .98 : -1.05, a[2]][k], gy = lerp(2.95, po.vr[1], tn), bogen = Math.sin(dr * Math.PI);
-    p.hinten.position.set(hq(po.h, 0) * dr * G, hq(po.h, 1) * dr * G, po.h[2] * dr - .05 * spalt); p.hinten.rotation.set(po.hr[0] * dr, po.hr[1] * dr * tn, po.hr[2] * dr);
-    p.vorne.position.set((hq(po.v, 0) * dr + .22 * bogen) * G, hq(po.v, 1) * dr * G, .22 * spalt + po.v[2] * dr + .9 * bogen); p.vorne.rotation.set(po.vr[0] * dr * tn, gy * dr, po.vr[2] * dr);
-    p.splitter.forEach(m => { const u = m.userData, g = 1 - (1 - clamp((oeffnen - .03) / .8)) ** 2, f = Math.max(0, t - ti - .3); m.visible = oeffnen > .02; m.position.copy(u.d).multiplyScalar(g * 1.15); m.position.y -= .5 * f * g; m.scale.setScalar(u.k * st(0, .12, oeffnen)); m.rotation.set(u.s[0] + g * 3 + f, u.s[1] + g * 2, u.s[2] + f); });
+    const spalt = st(0, .22, oeffnen), dr = st(.10, 1, oeffnen), s = w.s, G = w.gap * (p.rund ? 1 : .95); e1.set(lerp(.34, p.rund ? .20 : .36, dr), (quer ? -w.s * .19 : 0) + lerp(-1.1, 0, st(ti - .3, ti + .24, t)) + .10 - (t - ti - .5) * .22, 0); q3.setFromEuler(e1).multiply(q1.setFromAxisAngle(ACHSY, Math.PI / 2)); p.root.quaternion.slerp(q3, fokus);
+    // in the praline's own frame its cut faces +-z, and the praline itself is turned by a quarter: -z is left, +z is right, -x is nearer
+    const po = POSE[i], dreh = .10 * dr + .90 * st(.12, 1, oeffnen), gap = (.05 * spalt + po.g * dr) * G, tief = p.rund ? .97 : i === 5 ? 1.3 : .95, eng = quer ? 1 : .7;
+    for (const [o, sg, [a0, k, n, h, v]] of [[p.hinten, -1, po.l], [p.vorne, 1, po.r]]) { // hinge at the far edge: turn about it, then lean and tip
+      const a = a0 * dreh * lerp(1.15, 1, w.turn), aus2 = Math.sin(a) * tief * lerp(1, G, dr) + gap / 2 + (.06 + .5 * Math.max(0, .85 - a0)) * dr;
+      o.position.set(tief * (1 - Math.cos(a)) * .8 - v * dr, h * dr * (quer ? 1 : 1.3), sg * aus2 * lerp(1, eng, dr)); q1.setFromAxisAngle(ACHSX, sg * k * dr); q2.setFromAxisAngle(ACHSZ, n * dr); q1.multiply(q2); q2.setFromAxisAngle(ACHSY, sg * a); o.quaternion.copy(q1).multiply(q2); }
+    p.splitter.forEach(m => { const u = m.userData, g = 1 - (1 - clamp((oeffnen - .03) / .8)) ** 2, f = Math.max(0, t - ti - .3); m.visible = oeffnen > .02; m.position.set(-u.d.z * g * .8, u.d.y * g * 1.15, u.d.x * g * 1.15); m.position.y -= .5 * f * g; m.scale.setScalar(u.k * st(0, .12, oeffnen)); m.rotation.set(u.s[0] + g * 3 + f, u.s[1] + g * 2, u.s[2] + f); });
     p.auf = oeffnen; p.zu.visible = oeffnen > .03; if (p.zu.visible) p.zu.children.forEach((o2, n) => { const u = o2.userData, x2 = clamp((oeffnen - .08 - n * .022) / .72), g = 1 - (1 - x2) ** 2.4, nach = Math.max(0, t - ti - .3); o2.position.copy(u.z2).multiplyScalar(g * (1 + .05 * nach)); o2.scale.setScalar(Math.max(.001, u.k * st(0, .4, x2) * (quer ? 1 : .8)));
       o2.rotation.set(u.spin[0] + nach * u.v * 3, u.spin[1] + nach * u.v * 2.4, u.spin[2] + nach * .3); }); });
   szene.updateMatrixWorld(); kam.updateMatrixWorld();
@@ -171,4 +175,7 @@ addEventListener('keydown', e => { if (/INPUT|SELECT|TEXTAREA/.test(e.target.tag
 let laeuft = 0, uhr = 0; const lies = () => { ziel = clamp(scrollY / strecke()) * ENDE; wecke(); }; function wecke() { if (!laeuft) { laeuft = 1; requestAnimationFrame(takt); } } const los = wecke;
 function takt(ms) { if (spielt) { const dt = uhr ? Math.min(.05, (ms - uhr) / 1000) : 0; uhr = ms; ziel = t = Math.min(ENDE, t + dt * .24); geh(t); if (t >= ENDE) stopp(); } else { const d = ziel - t; t = Math.abs(d) < .0005 ? ziel : t + d * .14; } zeichne(); if (spielt || t !== ziel) requestAnimationFrame(takt); else laeuft = 0; }
 addEventListener('scroll', () => { if (!spielt) lies(); }, { passive: true }); addEventListener('resize', () => { baue(); lies(); });
-schreibe(); zeigWerte(); $('pult').hidden = true; $('auf').setAttribute('aria-expanded', false); baue(); ziel = t = clamp(scrollY / strecke()) * ENDE; zeichne(); document.body.classList.add('da'); self.block = { geh: x => { ziel = t = x; geh(x); zeichne(); }, stand: () => ({ t, ziel }) };
+schreibe(); zeigWerte(); $('pult').hidden = true; $('auf').setAttribute('aria-expanded', false); baue(); ziel = t = clamp(scrollY / strecke()) * ENDE; zeichne(); document.body.classList.add('da'); const zustand = o => [...o.position.toArray(), ...o.quaternion.toArray(), o.scale.x], fest = a => a.map(x => +x.toFixed(5));
+// everything the renderer needs for one moment of the film, so that the final pictures follow this scene exactly
+self.block = { ausgabe: x => { ziel = t = x; zeichne(); const n = t < T0 - .06 ? -1 : t > F - .02 ? 7 : clamp(Math.floor(t - T0 + .06), 0, 6); return { t: x, kam: fest(zustand(kam)), blick: fest(tasten.length ? kamera(t) : []), n, offen: fest([film.morphTargetInfluences[0]])[0], falz: [falz[0][0].rotation.y, falz[0][1].rotation.y], clip: [t < 5 ? st(.16, .40, t) : 1 - st(F + 1.42, F + 1.64, t), t < 5 ? st(.38, .72, t) : 1 - st(F + 1.22, F + 1.48, t)],
+  p: P.map((p, i) => ({ da: p.da !== false, auf: p.auf, nach: Math.max(0, t - start(i) - .3), root: fest(zustand(p.root)), h: fest(zustand(p.hinten)), v: fest(zustand(p.vorne)), s: p.splitter.map(m => fest(zustand(m))) })) }; }, ruhe: () => ruhe.map((r, i) => ({ s: r.s, d: r.d, spread: r.spread, ort: P[i].ort.toArray() })), ENDE, geh: x => { ziel = t = x; geh(x); zeichne(); }, stand: () => ({ t, ziel }) };

@@ -26,3 +26,13 @@ Each piece is one signed distance field (`koerper`), so the poured foot blends i
 ## Blocking
 
 `blocking/` is the low-res directing scene (three.js): camera path, break poses (`POSE`), positions, text and timing are decided there before anything is rendered. To run it, put `modelle.js` from `pralinen/3d/`, a three.js module build (`three.module.min.js`, with `CanvasTexture`) and `hanken-grotesk.woff2` next to it. Texts (German and English) live in `texte.js` as normal HTML text, placed in the scene with the camera's matrix.
+
+From blocking to photoreal frames:
+
+    node pose.js 16 pose16.json                                          # camera and every object, 16 frames per scroll unit
+    python film_blocking.py pose16.json bauen 640 20 0 1                 # build all models once into bau.blend (about 8 min)
+    python film_blocking.py pose16.json tuete 640 20 0 1                 # rebuild only the bag (30 s), needed after a new packing
+    python film_blocking.py pose16.json out 960 28 0 4                   # render, worker 0 of 4 (add 0,40,56 for single frames)
+    python webpv.py out frames                                           # clean up the film's grain, write WebP
+
+`packen7.py` stacks the seven pralines so that they stay inside the film. `mach_vorschau.py` turns the blocking page into the page that plays the rendered frames.

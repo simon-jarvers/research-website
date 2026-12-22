@@ -45,8 +45,8 @@ def mit(fn,extra):  # inclusions: (scale, chance, size, colour, height)
             q=p*sc+fbm(p*6,2,s+k)[...,None]*.5; q=q*np.array([1,1.9 if k==0 else 1,1]); w,i=worley(q,s+31+k); m=sm(sz,sz*.6,w)*(i<ch); h=h+up*m; c=c*(1-m[...,None])+np.array(cl)*(.8+.5*fbm(p*30,2,s)[...,None])*m[...,None]
         return h,c
     return g
-FILL={'himbeer':dict(fn=frucht((.245,.004,.017),(.150,.002,.010),1.0),rough=.20,mat='nass'),
- 'maracuja':dict(fn=frucht((.46,.125,.005),(.28,.055,.002)),rough=.17,mat='nass'),
+FILL={'himbeer':dict(fn=frucht((.245,.004,.017),(.150,.002,.010),1.0),rough=.27,mat='nass'),
+ 'maracuja':dict(fn=frucht((.46,.125,.005),(.28,.055,.002)),rough=.32,mat='nass'),
  'kaffee':dict(fn=ganache((.092,.036,.016),(.042,.015,.007),.62,1.1),rough=.42,mat='cut'),
  'lebkuchen':dict(fn=mit(ganache((.128,.049,.017),(.064,.022,.008),.5,1.3),[(9,.16,.20,(.80,.25,.015),.012),(34,.17,.24,(.010,.006,.004),.002)]),rough=.5,mat='cut'),
  'nougat':dict(fn=mit(ganache((.265,.118,.046),(.175,.073,.027),.93,.7),[(15,.10,.22,(.46,.26,.11),.008)]),rough=.36,mat='cut'),
