@@ -2,7 +2,7 @@ from stuecke import *
 import sys, os; os.makedirs('seq',exist_ok=True)
 n,k,K,F=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),79
 s=reset(); s.render.threads_mode='FIXED'; s.render.threads=1; s.render.film_transparent=True; s.render.use_persistent_data=True; s.render.image_settings.color_mode='RGBA'; M=materials(); world((.55,.55,.55),.45)
-area((-9,-6,8),(0,0,0),8,2700,(1,.975,.94),8); area((9,-5,5),(0,0,0),5,650,(.9,.95,1)); area((0,-14,3),(0,0,0),8,600); area((3,8,5),(0,0,0),5,900)
+licht(1.3)
 r,H,V=piece(n,M,True); camera((0,-17,2.6),(0,0,.12),112)
 S=lambda a,b,x:float(sm(a,b,x))
 for f in range(k,F,K):

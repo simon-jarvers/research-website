@@ -41,11 +41,12 @@ def bag(trees,seed=3):
         bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if .06<v.co.z<SH+1.5],factor=.35 if it<2 else 0,use_axis_x=True,use_axis_y=True,use_axis_z=True)
     m=bpy.data.meshes.new('bag'); bm.to_mesh(m); bm.free(); m.polygons.foreach_set('use_smooth',np.ones(len(m.polygons),bool)); m.materials.append(film_mat()); o=bpy.data.objects.new('bag',m); bpy.context.scene.collection.objects.link(o); return o
 def clip(): # gold band squeezed round the neck, beaded wire edges, both ends meeting in front
-    g=mat('gold',(.70,.40,.105),.20,.5,metal=1,bump=[(4,.012,3),(70,.0012,2)]); e=empty('clip'); hh=.27
+    g=mat('gold',(.70,.40,.105),.20,.5,metal=1,bump=[(4,.012,3),(70,.0012,2)]); e=empty('clip'); hh=.25
     cr=lambda P,n:np.array([(lambda t,i:.5*((2*P[i])+(-P[i-1]+P[i+1])*t+(2*P[i-1]-5*P[i]+4*P[i+1]-P[min(i+2,len(P)-1)])*t*t+(-P[i-1]+3*P[i]-3*P[i+1]+P[min(i+2,len(P)-1)])*t**3))((k/n)*(len(P)-3)%1 if k<n else 1.,1+min(int((k/n)*(len(P)-3)),len(P)-4)) for k in range(n+1)])
     #            x, y (minus = towards viewer), lift, shear
-    links=np.array([(.05,.34,0),(-.02,.33,0),(-.28,.27,.0),(-.43,.06,.02),(-.47,-.14,.05),(-.40,-.24,.05),(-.22,-.36,-.02),(-.045,-.47,-.09),(.0,-.5,-.1)],float)
-    rechts=np.array([(-.05,.34,0),(.02,.335,0),(.28,.27,0),(.40,.10,0),(.50,-.10,-.02),(.52,-.27,-.03),(.44,-.315,-.03),(.30,-.27,-.01),(.17,-.30,.03),(.055,-.42,.08),(.03,-.46,.1)],float)
+    # squeezed shut: both halves hug the neck, the ends lie flat against each other in front
+    links=np.array([(.08,.27,0),(.0,.27,0),(-.20,.24,.0),(-.33,.08,.01),(-.355,-.08,.02),(-.29,-.20,.02),(-.15,-.29,.0),(.02,-.365,-.02),(.11,-.385,-.035),(.20,-.39,-.04)],float)
+    rechts=np.array([(-.08,.27,0),(.0,.272,0),(.20,.24,0),(.33,.09,0),(.375,-.08,-.01),(.36,-.20,-.015),(.27,-.245,-.01),(.13,-.262,.0),(.0,-.262,.01),(-.08,-.25,.01),(-.16,-.24,.01)],float)
     for P in(links,rechts):
         n=70; c=cr(P,n); K=12; v=[];f=[]; d=np.gradient(c[:,:2],axis=0); d/=np.linalg.norm(d,axis=1)[:,None]; nn=np.c_[-d[:,1],d[:,0]]
         for i in range(n+1):
@@ -68,7 +69,7 @@ if __name__=='__main__':
     rot=[(.85,.3,.3),(.8,-.2,.1),(.5,.3,0),(.8,.35,-.1),(.95,-.1,.1),(0,0,.35)]
     for i,n in enumerate(NAMES):
         p,H,_=piece(n,M); p.location=X[i]; p.rotation_euler=rot[i]; bpy.context.view_layer.update(); me=H.children[0]; T=BVHTree.FromPolygons([me.matrix_world@v.co for v in me.data.vertices],[q.vertices[:] for q in me.data.polygons]); trees.append((T,Vector(X[i])))
-    bag(trees); clip(); fenster(p=1.9); area((8,-4,7),(0,0,3),5,650,(.92,.96,1)); area((-2,-13,9),(0,0,3),7,700)
+    bag(trees); clip(); fenster(p=1.7); area((9,-6,13),(0,0,3),11,1700,(.95,.98,1))
     print(np.round(X,2).tolist()); s.view_settings.exposure=.35
     camera((1.2,-26,10.5),(.1,0,4.6),71,5.6,27)
     if len(sys.argv)>4: camera((.6,-9,8.2),(0,-.1,NK+.05),110,11,9.3)

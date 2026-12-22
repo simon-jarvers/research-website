@@ -2,10 +2,10 @@ from zutaten import *
 import sys
 n,W_,spp,th=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); s=reset(); s.render.threads_mode='FIXED'; s.render.threads=th; s.render.film_transparent=True; s.render.image_settings.color_mode='RGBA'
 M=materials(); Z=zmats(); world((.55,.55,.55),.42)
-area((-9,-6,8),(0,0,0),8,2700,(1,.975,.94),8); area((9,-5,5),(0,0,0),5,650,(.9,.95,1)); area((0,-14,3),(0,0,0),8,900); area((3,8,5),(0,0,0),5,1000)
+FARBE=dict(himbeer='#f4708a',maracuja='#ffcb45',kaffee='#d8ae8a',lebkuchen='#f08048',nougat='#f6cb9c',mandel='#f8c6cb',pistazie='#c3d68c'); durchlicht(lin(FARBE[n])); licht(1.3)
 if len(sys.argv)>5: # whole piece on the table with its shadow
-    g=backdrop((.8,.8,.8)); g.is_shadow_catcher=True; z={'mandel':.42,'pistazie':.6}.get(n,1.0); a,_,_=piece(n,M); a.location=(0,0,z); a.rotation_euler=(0,0,.35 if z<.9 else .2); camera((0,-17,7.5),(0,0,.98 if z>.9 else .5),165,9,18); render(f'g_{n}.png',W_,W_,spp); sys.exit()
-r,H,V=piece(n,M,True); r.rotation_euler=(.2,0,.06); H.location=(-1.0,.05,.22); H.rotation_euler=(0,-.04,.08); V.location=(1.18,-.35,-.30); V.rotation_euler=(-.10,.26,2.86)
+    g=backdrop((.8,.8,.8)); g.is_shadow_catcher=True; z={'mandel':.34,'pistazie':.55}.get(n,1.0); a,_,_=piece(n,M); a.location=(0,0,z); a.rotation_euler=(0,0,.35 if z<.9 else .2); camera((0,-17,7.5),(0,0,.98 if z>.9 else .5),165,9,18); render(f'g_{n}.png',W_,W_,spp); sys.exit()
+r,H,V=piece(n,M,True); r.rotation_euler=(.2,0,.06); H.location=(-1.0,.05,.22); H.rotation_euler=(0,-.04,.08); V.location=(1.18,-.35,-.30); V.rotation_euler=(-.06,.12,2.92)
 if n in('mandel','pistazie'): H.location=(-1.02,.05,.42); V.location=(.98,-.35,-.52)
 # x, z, y, scale, rotation; near ones (y<0) and far ones fall out of focus
 A={'himbeer':lambda:[(himbeere(Z,1),-2.75,1.25,-.6,1.,(.6,.4,0)),(himbeere(Z,2),2.75,1.35,.6,1.05,(2.1,.5,.4)),(himbeere(Z,3),-2.3,-1.55,.2,.85,(-1.2,.7,0)),(himbeere(Z,4),2.95,-1.6,-1.6,.95,(1.2,-.6,1)),(himbeere(Z,5),.75,1.95,3.5,.9,(.2,1,0)),(frieren(Z,M,1),.05,-1.75,-.5,1.1,(1,0,0)),(frieren(Z,M,2),-1.35,1.95,.3,.9,(0,1,2)),(frieren(Z,M,3),1.5,-1.85,.4,.7,(2,1,0))],

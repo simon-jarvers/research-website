@@ -39,9 +39,10 @@ def obj(name,v,f,mat=None,smooth=True,col=None):
     m.update(); o=bpy.data.objects.new(name,m); bpy.context.scene.collection.objects.link(o)
     if mat: m.materials.append(mat)
     return o
-def mat(name,color=(.8,.8,.8),rough=.5,spec=.5,sss=0,sssr=(1,.4,.2),sssc=.1,coat=0,trans=0,ior=1.5,metal=0,vcol=False,bump=None,mottle=0,hsv=None):
+def mat(name,color=(.8,.8,.8),rough=.5,spec=.5,sss=0,sssr=(1,.4,.2),sssc=.1,coat=0,trans=0,ior=1.5,metal=0,vcol=False,bump=None,mottle=0,sheen=0,vol=None):
     m=bpy.data.materials.new(name); m.use_nodes=True; n=m.node_tree.nodes; l=m.node_tree.links; b=n.get('Principled BSDF') or n.new('ShaderNodeBsdfPrincipled')
-    I=b.inputs; I['Base Color'].default_value=(*color,1); I['Roughness'].default_value=rough; I['Specular IOR Level'].default_value=spec; I['Subsurface Weight'].default_value=sss; I['Subsurface Radius'].default_value=sssr; I['Subsurface Scale'].default_value=sssc; I['Coat Weight'].default_value=coat; I['Coat Roughness'].default_value=.15; I['Transmission Weight'].default_value=trans; I['IOR'].default_value=ior; I['Metallic'].default_value=metal
+    I=b.inputs; I['Base Color'].default_value=(*color,1); I['Roughness'].default_value=rough; I['Specular IOR Level'].default_value=spec; I['Subsurface Weight'].default_value=sss; I['Subsurface Radius'].default_value=sssr; I['Subsurface Scale'].default_value=sssc; I['Coat Weight'].default_value=coat; I['Coat Roughness'].default_value=.15; I['Transmission Weight'].default_value=trans; I['IOR'].default_value=ior; I['Metallic'].default_value=metal; I['Sheen Weight'].default_value=sheen; I['Sheen Roughness'].default_value=.35
+    if vol: va=n.new('ShaderNodeVolumeAbsorption'); va.inputs['Color'].default_value=(*vol[0],1); va.inputs['Density'].default_value=vol[1]; l.new(va.outputs[0],next(x for x in n if x.type=='OUTPUT_MATERIAL').inputs['Volume'])
     if vcol: a=n.new('ShaderNodeVertexColor'); a.layer_name='Col'; l.new(a.outputs['Color'],I['Base Color']); l.new(a.outputs['Alpha'],I['Roughness'])
     tc=n.new('ShaderNodeTexCoord')
     if mottle:
@@ -60,6 +61,8 @@ def film_mat():
     k=n.new('ShaderNodeMath'); k.operation='MULTIPLY_ADD'; k.inputs[1].default_value=.75; k.inputs[2].default_value=.05; k.use_clamp=True; l.new(pw.outputs[0],k.inputs[0]); x=n.new('ShaderNodeMixShader'); l.new(k.outputs[0],x.inputs[0]); l.new(t.outputs[0],x.inputs[1]); l.new(g.outputs[0],x.inputs[2]); l.new(x.outputs[0],o.inputs[0]); return m
 def area(loc,to,size,power,col=(1,1,1),sy=None):
     L=bpy.data.lights.new('a','AREA'); L.shape='RECTANGLE'; L.size=size; L.size_y=sy or size; L.energy=power; L.color=col; o=bpy.data.objects.new('a',L); o.location=loc; o.rotation_euler=(Vector(to)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); bpy.context.scene.collection.objects.link(o); return o
+def durchlicht(c,s=1.):  # what clear things (coffee, pulp) show behind them: the page colour
+    t=bpy.context.scene.world.node_tree; n=t.nodes; l=t.links; b=n['Background'] if 'Background' in n else next(x for x in n if x.type=='BACKGROUND'); o=next(x for x in n if x.type=='OUTPUT_WORLD'); e=n.new('ShaderNodeBackground'); e.inputs[0].default_value=(*c,1); e.inputs[1].default_value=s; p=n.new('ShaderNodeLightPath'); m=n.new('ShaderNodeMixShader'); l.new(p.outputs['Is Transmission Ray'],m.inputs[0]); l.new(b.outputs[0],m.inputs[1]); l.new(e.outputs[0],m.inputs[2]); l.new(m.outputs[0],o.inputs['Surface'])
 def world(c,s):
     w=bpy.data.worlds.new('w'); bpy.context.scene.world=w; w.use_nodes=True; b=w.node_tree.nodes['Background'] if 'Background' in w.node_tree.nodes else w.node_tree.nodes.new('ShaderNodeBackground'); b.inputs[0].default_value=(*c,1); b.inputs[1].default_value=s
 def camera(loc,to,lens=85,fs=None,focus=None):
@@ -80,62 +83,78 @@ def smin(a,b,k): h=np.clip(.5+.5*(b-a)/k,0,1); return b*(1-h)+a*h-k*h*(1-h)
 def iso(fn,lo,hi,step,mt=None,name='iso',col=None,smooth=0):
     from skimage.measure import marching_cubes
     ax=[np.arange(l,h+step,step) for l,h in zip(lo,hi)]; g=np.stack(np.meshgrid(*ax,indexing='ij'),-1); d=fn(g).astype(np.float32); d[[0,-1]]=1; d[:,[0,-1]]=1; d[:,:,[0,-1]]=1
-    v,f,_,_=marching_cubes(d,0,spacing=(step,)*3); v=v+np.array([x[0] for x in ax]); o=obj(name,v,f[:,::-1],mt,True,None if col is None else col(v))
+    v,f,_,_=marching_cubes(d,0,spacing=(step,)*3); v=v+np.array([x[0] for x in ax]); o=obj(name,v,f,mt,True,None if col is None else col(v))
     if smooth: m=o.modifiers.new('s','SMOOTH'); m.factor=.5; m.iterations=smooth; me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o); o=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(o)
     return o
-ECKEN={1:[(-1.75,.20,.40),(.2,.10,.5),(1.9,.16,.4),(3.3,.12,.4)],2:[(-2.75,.34,.30),(-1.45,.26,.34),(-.35,.32,.28),(1.2,.2,.4),(2.3,.24,.35)],3:[(-2.5,.24,.3),(-1.2,.12,.6),(-.3,.27,.25),(1.5,.2,.4)],4:[(-1.6,.08,1.),(.4,.1,.9),(2.2,.12,.9)],5:[(-2.25,.24,.24),(-1.1,.28,.22),(.1,.16,.4),(1.3,.24,.3),(2.6,.16,.4)]}
-def kugel(seed):
+smax=lambda a,b,k:-smin(-a,-b,k)
+# lobes of the poured foot: angle (0 = right, -1.57 = front), reach, width; negative = notch
+LAPPEN={1:[(-.45,.20,.16),(-1.9,.07,.5),(2.4,.12,.4)],2:[(-.30,.27,.13),(-2.45,.20,.30),(1.5,.14,.5)],3:[(-1.25,.09,.6),(-2.9,.22,.2),(.4,.10,.35)],4:[(-1.7,.10,.7),(.3,.13,.5),(2.6,.10,.5)],5:[(-.62,.30,.27),(-1.62,.20,.10),(-1.22,-.17,.11),(-2.9,.17,.3)]}
+def koerper(kind,seed):
+    """signed distance of the whole piece: body plus a thin, poured chocolate foot"""
+    def ring(p):
+        x=p[:,:,:1,0];y=p[:,:,:1,1]; th=np.arctan2(y,x); return x,y,th,np.stack([np.cos(th),np.sin(th),th*0],-1)
+    def kugel(p):
+        x,y,th,c=ring(p); z=p[...,2]; rho=np.hypot(x,y); R=.68+.035*vn(c*1.7+seed)+.012*vn(c*6+seed)
+        for a,l,w in LAPPEN.get(seed,LAPPEN[1]): d=np.abs((th-a+np.pi)%(2*np.pi)-np.pi); R=R+l*np.exp(-(d/w)**2)
+        h=.026+.010*vn(c*2.5+seed+4)+.36*np.exp(-np.maximum(rho-.44,0)/.115)+.018*np.exp(-((R-.055-rho)/.045)**2)
+        sk=smax((z+1-h)*.8,(rho-R)*.85,.030); q=np.sqrt(x*x+y*y+z*z); return np.maximum(smin(q-1-.007*vn(p*1.6+seed),sk,.07),-1-z)
+    def eckig(p):
+        x,y,th,c=ring(p); z=p[...,2]; box=lambda q,h,r:np.sqrt(sum(np.maximum(np.abs(a)-b+r,0)**2 for a,b in zip(q,h)))+np.minimum(np.maximum.reduce([np.broadcast_to(np.abs(a)-b+r,z.shape) for a,b in zip(q,h)]),0)-r
+        if kind=='raute': zb=-.34; b=box((x+.42*y,y,z),(1.2,.8,.34),.12); d2=np.maximum(np.abs(x+.42*y)-1.2,np.abs(y)-.8)
+        else: zb=-.55; k=1+.12*(z+.5); b=box((x*k,y*k,z-.05*np.cos(x*1.5)*np.cos(y*1.5)),(.95,.92,.55),.20); d2=np.maximum(np.abs(x)-.95,np.abs(y)-.92)
+        R=.055+.05*vn(c*2.2+seed)+.05*np.maximum(vn(c*4+seed+2),0); h=.022+.17*np.exp(-np.maximum(d2+.05,0)/.045); sk=smax((z-zb-h)*.8,(d2-R)*.85,.025); return np.maximum(smin(b-.010*vn(p*2+seed),sk,.05),zb-z)
+    return kugel if kind=='kugel' else eckig
+BOX={'kugel':((-1.32,-1.32,-1.05),(1.32,1.32,1.08)),'raute':((-1.75,-1.05,-.40),(1.75,1.05,.42)),'quader':((-1.2,-1.2,-.61),(1.2,1.2,.68))}
+def body(kind,seed): o=iso(koerper(kind,seed),*BOX[kind],.0155,smooth=2); me=o.data; bpy.data.objects.remove(o); return me
+def bruch(kind,seed,fill,s,mc,mb,mf):
+    """one broken half. s=-1 keeps y>0 and shows its inside towards -y. Shell and filling are separate volumes"""
+    B=koerper(kind,seed); lo,hi=map(list,BOX[kind]); hi[1 if s<0 else 1]=hi[1] if s<0 else .34; lo[1]=-.34 if s<0 else lo[1]; lo[2]-=.34; rund=kind=='kugel'; q2=lambda p:np.stack([p[...,0],p[...,2],p[...,0]*0],-1)
+    F=lambda q:.045*vn(q*1.4+seed)+.040*fbm(q*2.6,4,seed+1,.55)+.010*fbm(q*13,2,seed+2)
+    Fs=lambda q:.045*vn(q*1.4+seed)+.022*fbm(q*2.2,2,seed+1)
+    def C(p):
+        x,y,z=p[...,0],p[...,1],p[...,2]
+        if rund: n=np.sqrt(x*x+y*y+z*z); return smax(n-(1-.145*(1+.30*vn(p*1.9+seed+7))),-.80+.03*vn(p*2+seed)-z,.10)
+        return B0(p)+.115*(1+.25*vn(p*2.2+seed+7))
+    kk=dict(raute=((1.2,.8,.34),.12),quader=((.93,.90,.55),.20)).get(kind)
+    def B0(p): h,r=kk; a=np.abs(np.stack([p[...,0]+(.42*p[...,1] if kind=='raute' else 0),p[...,1],p[...,2]],-1))-np.array(h)+r; return np.linalg.norm(np.maximum(a,0),axis=-1)+np.minimum(a.max(-1),0)-r
+    def shell(p): q=q2(p[:,:1,:]); chip=np.clip(fbm(q*4,3,seed+8)-.45,0,1)*.12; return np.maximum(np.maximum(B(p),-C(p)),s*p[...,1]-s*F(q)+chip)
+    def sag(q): return fill.get('fluss',0)*(-.045+.15*np.exp(-((q[...,1]+.50)/.26)**2)*np.exp(-(q[...,0]/.62)**2))
+    def fuell(p):
+        q=q2(p[:,:1,:]); hf=fill['fn'](q,seed+(s>0)*20)[0]; d=np.maximum(C(p)-.004,s*p[...,1]-(s*Fs(q)+hf+sag(q)))
+        if fill.get('fluss'): # the soft centre creeps over the broken lip and hangs down
+            P=p*np.array([1,s,1]); r=np.random.default_rng(seed*5+s+2)
+            for x0,L,w in((r.uniform(-.22,.12),.40,1.),(r.uniform(.22,.40)*(1 if r.random()<.5 else -1),.06,.8)):
+                N=17
+                for i in range(N): # wide where it leaves the shell, thin on the way, a heavy drop at the end
+                    u=i/(N-1); c=np.array([x0+.04*math.sin(u*2.4),-.03+.115*min(1,u*2.6)**.8,-.60-(.17+L*fill['fluss'])*u]); rx=w*(.27*(1-u)**2.4+.050+.030*math.exp(-((u-.93)/.13)**2)); ry=w*(.075*(1-u)+.042+.026*math.exp(-((u-.93)/.13)**2)); e=(P-c)/np.array([rx,ry,rx]); d=smin(d,(np.linalg.norm(e,axis=-1)-1)*ry,.07)
+        return d
+    st=.0135; o=iso(shell,lo,hi,st,mc,'schale',smooth=1); o.data.materials.append(mb); me=o.data; n=len(me.vertices); v=np.empty(n*3); me.vertices.foreach_get('co',v); v=v.reshape(-1,3); q=q2(v); f=(s*v[:,1]>s*F(q)-.155)&(B(v.reshape(-1,1,1,3)).ravel()<-.012 if rund else B(v.reshape(-1,1,1,3)).ravel()<-.012)
+    pf=np.empty(len(me.polygons)*3,int); me.polygons.foreach_get('vertices',pf); me.polygons.foreach_set('material_index',f[pf].reshape(-1,3).any(1).astype(int))
+    g=fbm(v*9,3,seed+5)[:,None]; col=np.c_[np.array([.046,.0160,.0072])*(1+.35*g),np.full(n,.55)].astype(np.float32); a=me.color_attributes.new('Col','FLOAT_COLOR','POINT'); a.data.foreach_set('color',col.ravel())
+    def fc(v): c=np.clip(fill['fn'](q2(v),seed+(s>0)*20)[1],0,1); return np.c_[c,np.full(len(v),fill['rough'])]
+    return o,iso(fuell,lo,hi,st,mf,'fuellung',col=fc,smooth=2 if fill.get('fluss') else 1)
+def brocken(seed,el=(1,.75,.6),n=11,k=.05,pit=.05,grain=.03,off=(.55,.85),kerb=2,pw=6.,step=.022):
+    """broken chunk: random fracture planes, softened, with pores"""
+    r=np.random.default_rng(seed); D=r.normal(size=(n,3)); D/=np.linalg.norm(D,axis=1)[:,None]; O=r.uniform(*off,n); K=[(lambda d:d/np.linalg.norm(d))(r.normal(size=3))*r.uniform(.85,1.0) for _ in range(kerb)]
     def f(p):
-        x,y,z=p[...,0],p[...,1],p[...,2]; rho=np.hypot(x,y); th=np.arctan2(y,x); c=np.stack([np.cos(th),np.sin(th),th*0],-1); R=.60+.05*vn(c*1.6+seed)+.012*vn(c*6+seed)
-        for a,l,w in ECKEN.get(seed,ECKEN[1]): d=np.abs((th-a+np.pi)%(2*np.pi)-np.pi); R=R+l*np.exp(-np.sqrt(d*d+.012)/w)
-        top=-1+.085+0.52*np.clip((R-rho)/(R-.28),0,1)**1.5; k=.05; a1=(z-top)*.8; a2=(rho-R)*.9; sk=-smin(-a1,-a2,k)
-        r=np.sqrt(x*x+y*y+z*z); q=p/np.maximum(r,1e-6)[...,None]; sp=r-1-.008*vn(q*1.6+seed)
-        return np.maximum(smin(sp,sk,.17),-1-z)
-    o=iso(f,(-1.2,-1.2,-1.05),(1.2,1.2,1.08),.021,smooth=5); me=o.data; bpy.data.objects.remove(o); return me
-def body(kind,seed):
-    v,f=ico(6)
-    if kind=='kugel':
-        return kugel(seed)
-    else:
-        def box(p,h,r): q=np.abs(p)-np.array(h)+r; return np.linalg.norm(np.maximum(q,0),axis=1)+np.minimum(q.max(1),0)-r
-        def sdf(p):
-            if kind=='raute': return box(np.c_[p[:,0]+.42*p[:,1],p[:,1],p[:,2]],(1.2,.8,.34),.13)
-            k=1+.12*(p[:,2]+.5); return box(np.c_[p[:,0]*k,p[:,1]*k,p[:,2]-.05*np.cos(p[:,0]*1.5)*np.cos(p[:,1]*1.5)],(.95,.92,.55),.22)
-        lo=np.zeros(len(v));hi=np.full(len(v),3.)
-        for _ in range(26): m=(lo+hi)/2; ins=sdf(v*m[:,None])<0; lo=np.where(ins,m,lo);hi=np.where(ins,hi,m)
-        v=v*lo[:,None]; v*=(1+.014*vn(v*2+seed)+.006*vn(v*5+seed))[:,None]
-        zb=v[:,2].min(); low=sm(zb+.16,zb+.02,v[:,2])*.06*(1+vn(v*3+seed)); v[:,:2]*=(1+low)[:,None]; o=obj('b',v,f); vox=.02
-    m=o.modifiers.new('r','REMESH'); m.mode='VOXEL'; m.voxel_size=vox; m.use_smooth_shade=True; s=o.modifiers.new('s','SMOOTH'); s.factor=.5; s.iterations=5
-    dg=bpy.context.evaluated_depsgraph_get(); me=bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); return me
+        d=np.linalg.norm(p,axis=-1)-1.0
+        for a,b in zip(D,O): d=smax(d,p@a-b,k)
+        for c in K: d=smax(d,.36-np.linalg.norm(p-c,axis=-1),k)
+        w,i=worley(p*pw,seed); return d+grain*fbm(p*4.5,4,seed,.6)+pit*np.clip(1-w/(.25+.25*i),0,1)*(i>.35)
+    o=iso(f,(-1.1,)*3,(1.1,)*3,step,smooth=2); v=np.array([x.co[:] for x in o.data.vertices])*np.array(el); t=[p.vertices[:] for p in o.data.polygons]; bpy.data.objects.remove(o); return v,t
 def link(me,mt,par,name='o'):
     if mt and not me.materials: me.materials.append(mt)
     o=bpy.data.objects.new(name,me); o.parent=par; bpy.context.scene.collection.objects.link(o); return o
 def empty(n='e'): o=bpy.data.objects.new(n,None); bpy.context.scene.collection.objects.link(o); return o
-def half(me,side): # side -1 keeps y>0 (behind the cut), +1 keeps y<0
-    bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,0),plane_no=(0,-1 if side<0 else 1,0),clear_outer=True); m=bpy.data.meshes.new('h'); bm.to_mesh(m); bm.free(); m.polygons.foreach_set('use_smooth',np.ones(len(m.polygons),bool)); return m
-def face(me,side,fill,mt,seed,wall=.15,NA=900,NR=420):
-    """one height-field for the whole cut: shell ring, filling, pores, crumbs, chips"""
-    bv=BVHTree.FromPolygons([v.co[:] for v in me.vertices],[p.vertices[:] for p in me.polygons]); a=np.linspace(0,2*np.pi,NA,endpoint=False); rr=[]
-    for t in a:
-        d=Vector((math.cos(t),0,math.sin(t))); h=bv.ray_cast(d*4,-d); rr.append(h[0].length if h[0] else 1)
-    rr=np.array(rr); q=np.arange(-14,15); w=np.exp(-(q/6.)**2); w/=w.sum(); sm_=sum(np.roll(rr,i)*x for i,x in zip(q,w)); low=(np.sin(a)<-.45); rr=np.where(low,np.minimum(sm_,rr+.012),rr); k=np.linspace(0,1,NR)**.8; A,K=np.meshgrid(a,k); Rr=rr[None,:]*K; x=np.cos(A)*Rr; z=np.sin(A)*Rr; p=np.stack([x,z,np.zeros_like(x)],-1)
-    dr=(np.roll(rr,-4)-np.roll(rr,4))/(8*2*np.pi/NA); cosn=1 if fill['rund'] else np.maximum(rr/np.sqrt(rr**2+dr**2),.35)
-    c=np.stack([np.cos(a),np.sin(a),np.zeros(NA)],-1); rin=np.minimum(rr,1.01 if fill['rund'] else 9)-wall/cosn*(1+.28*vn(c*2.0+seed)+.04*vn(c*7+seed)); 
-    if fill['rund']: rin=np.minimum(rin,np.where(np.sin(a)<-.3,.79/np.maximum(-np.sin(a),.01),9))
-    edge=(rin[None,:]-Rr)+.010*fbm(p*16,3,seed); inn=sm(-.006,.006,edge)
-    hf,cf=fill['fn'](p,seed); chh=.010*fbm(p*4,2,seed+3)+.0025*fbm(p*26,3,seed+4); chip=np.clip(fbm(p*5,3,seed+8)-.55,0,1)*.09; out=sm(.05,0,rr[None,:]-Rr); chh=chh-chip*out
-    cc=np.array([.050,.0165,.0068])*(1+.35*fbm(p*12,3,seed+5))[...,None]; h=np.where(inn>.5,hf,chh)-.02*np.exp(-(edge/.012)**2); h=h*sm(0,.012,rr[None,:]-Rr)
-    # knife smears of shell on the filling
-    smear=fill.get('smear',.6)*sm(.45,.8,fbm(np.stack([x*9,z*2.2,x*0],-1),4,seed+6))*sm(.22,.0,edge)*.55; cf=cf*(1-smear[...,None])+cc*smear[...,None]
-    col=cc*(1-inn[...,None])+cf*inn[...,None]; y=side*h*1.0 if side>0 else -h; y=-h if side<0 else h
-    v=np.stack([x,y,z],-1).reshape(-1,3); i=np.arange(NR-1)[:,None]*NA+np.arange(NA)[None,:]; j=np.arange(NR-1)[:,None]*NA+(np.arange(NA)[None,:]+1)%NA
-    f=np.stack([i,j,j+NA,i+NA],-1).reshape(-1,4); f=f if side<0 else f[:,::-1]
-    o=obj('face',v,f,mt,True,np.concatenate([np.clip(col,0,1),(.45*(1-inn)+fill['rough']*inn)[...,None]],-1).reshape(-1,4)); return o
 def lump(seed,sub=5,amp=.35,cell=0):
     v,f=ico(sub); d=1+amp*fbm(v*1.5+seed,2,seed)+amp*.55*fbm(v*5+seed,4,seed+1,.6)
     if cell: w,_=worley(v*cell+seed,seed); d+=.16*(1-w)-.08
     return v*d[:,None],f
-def scatter(par,pts,meshes,size,sink=.3,surf=None):
+def licht(p=1.):  # broad daylight from the top right, one soft spot from the middle left
+    area((9,-5,12),(0,0,0),11,1500*p,(.97,.985,1)); area((-10,-8,2.2),(0,0,0),2.6,1150*p,(1,.965,.91),3.4)
+def scatter(par,pts,meshes,size,sink=.3,surf=None,flach=False):
     for (n,s) in pts:
-        o=bpy.data.objects.new('g',random.choice(meshes)); d=Vector(n).normalized(); h=surf.ray_cast(d*4,-d); base=h[0] if h[0] else d; o.location=base+d*s*sink; o.rotation_euler=[random.random()*6.3 for _ in range(3)]; o.scale=[s*random.uniform(.75,1.2) for _ in range(3)]; o.parent=par; bpy.context.scene.collection.objects.link(o)
+        o=bpy.data.objects.new('g',random.choice(meshes)); d=Vector(n).normalized(); h=surf.ray_cast(d*4,-d); base=h[0] if h[0] else d; o.location=base+d*s*sink; o.rotation_euler=[random.random()*6.3 for _ in range(3)]; o.scale=[s*random.uniform(.75,1.2) for _ in range(3)]
+        if flach: o.rotation_euler=(d.to_track_quat('Z','Y').to_matrix()@Matrix.Rotation(random.random()*6.3,3,'Z')@Matrix.Rotation(1.57+random.uniform(-.3,.3),3,'X')).to_euler()
+        o.parent=par; bpy.context.scene.collection.objects.link(o)
 def me_of(o): m=o.data; bpy.data.objects.remove(o); return m
