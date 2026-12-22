@@ -36,3 +36,9 @@ From blocking to photoreal frames:
     python webpv.py out frames                                           # clean grain and stray shadows, pack 3x3 WebP sheets
 
 A bag holds six: the film opens with the almond marzipan and is refilled with the pistachio one. `t_pack.py` finds a turn for each marzipan in which it touches no neighbour. `mach_vorschau.py` turns the blocking page into the page that plays the rendered frames.
+
+Final quality (motion blur, 40 frames per scroll unit); it can be stopped and started again, finished frames are skipped:
+
+    node pose.js 40 pose40.json           # add "hoch" for the portrait version
+    bash nacht.sh pose40.json quer 1600 112        # landscape, stops after 112 minutes
+    HOCH=1 bash nacht.sh pose40h.json hoch 800 112 # portrait 1:2

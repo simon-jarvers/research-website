@@ -6,7 +6,7 @@ from tuete import W,D,NK,bag,clip,fenster
 tuete.HZ=1.
 from mathutils import Quaternion,Euler
 import sys,os,json
-pose,out,W_,spp,k_,K_=sys.argv[1],sys.argv[2],*map(int,sys.argv[3:7]); J=json.load(open(pose)); FR=J['f']; RU=J['ruhe']; os.makedirs(out,exist_ok=True); H_=W_*9//16
+pose,out,W_,spp,k_,K_=sys.argv[1],sys.argv[2],*map(int,sys.argv[3:7]); J=json.load(open(pose)); FR=J['f']; RU=J['ruhe']; os.makedirs(out,exist_ok=True); HOCH=bool(os.environ.get('HOCH')); FEIN=bool(os.environ.get('FEIN')); ASP=.5 if HOCH else 16/9; H_=W_*2 if HOCH else W_*9//16  # FEIN: final quality with motion blur; HOCH: portrait 1:2
 LISTE=[int(x) for x in sys.argv[7].split(',')] if len(sys.argv)>7 else list(range(k_,len(FR),K_))
 NAMEN=['lebkuchen','maracuja','kaffee','himbeer','nougat','mandel','pistazie']; clip01=lambda x:min(1,max(0,x)); S=lambda a,b,x:(lambda t:t*t*(3-2*t))(clip01((x-a)/(b-a)))
 pos=lambda a:Vector((a[0],-a[2],a[1])); quat=lambda a:Quaternion((a[6],a[3],-a[5],a[4])); lin3=lambda h:lin(h)  # page: y up, z to the lens; here: z up, -y to the lens
@@ -46,10 +46,11 @@ for i,p in enumerate(P):
     n=NAMEN[i]; r=RU[i]; T=[]; p['zcol'].hide_render=True
     for j,(o,x,z,y,k,ro) in enumerate(p['A']):
         fest=n=='kaffee' and j<3
-        if fest: zz=-y; X,Y=x,z
+        if fest: zz=-y; X,Y=(x*.62,z*1.1) if HOCH else (x,z)
+        elif HOCH: X=x*r['s']*.62; Y=z*1.25; zz=-abs(tiefe[j%12]); k*=.8
         else:
             X=x*r['s']; Y=z; zz=tiefe[j%12]
-            if x<.4: zz=-abs(zz); X*={'kaffee':.74,'pistazie':.72}.get(n,.88)  # beside the words: background only
+            if x<.4: zz=-abs(zz); X*={'kaffee':.74,'pistazie':.64}.get(n,.88)  # beside the words: background only
             else: X*=.74; zz=min(zz,1.2)
             if zz>0: Y*=1.12; X*=1.03
         q=1-zz/r['d']; T.append((o,Vector((X*q,-zz,Y*q))*r['spread'],k*(.90+.10*q),Vector(ro),fest,j)); o.rotation_mode='XYZ'
@@ -64,6 +65,28 @@ for o in LS: o.parent=rig; o.data.specular_factor=.75
 for o in LB: o.data.specular_factor=.55
 c=camera((0,-20,0),(0,0,0),50,.5,20); c.data.sensor_fit='VERTICAL'; c.data.sensor_height=24; c.data.lens=12/math.tan(math.radians(15)); c.rotation_mode='QUATERNION'; c.data.clip_end=300
 def setze(o,a): o.location=pos(a); o.rotation_quaternion=quat(a); o.scale=(a[7],)*3
+s.render.use_motion_blur=FEIN; s.render.motion_blur_shutter=1.; s.render.motion_blur_position='CENTER'; BEW=[]
+def key(o,fr):
+    if o.rotation_mode=='QUATERNION':
+        if fr and 'q' in o: q=Quaternion(o['q']); o.rotation_quaternion=-o.rotation_quaternion if q.dot(o.rotation_quaternion)<0 else o.rotation_quaternion
+        o['q']=list(o.rotation_quaternion); o.keyframe_insert('rotation_quaternion',frame=fr)
+    else: o.keyframe_insert('rotation_euler',frame=fr)
+    o.keyframe_insert('location',frame=fr); o.keyframe_insert('scale',frame=fr); BEW.append(o)
+def bewegt(d,fr=None):  # everything that moves without changing its shape
+    A=[c]; c.location=pos(d['kam']); c.rotation_quaternion=quat(d['kam'])@Quaternion((1,0,0),math.pi/2)
+    if not CC.hide_render: fort=d['clip'][1]; band.location=l0+Vector((4.6*fort,-3.2*fort,1.5*fort-7.4*fort*fort)); band.rotation_quaternion=Euler((5*fort,-2.4*fort,1.5*fort)).to_quaternion()@q0; A.append(band)
+    for i,p in enumerate(P):
+        if p['col'].hide_render: continue
+        e=d['p'][i]; setze(p['root'],e['root']); setze(p['H'],e['h']); setze(p['V'],e['v']); A+=[p['root'],p['H'],p['V']]
+        if e['auf']>.02:
+            for o,a in zip(p['sp'],e['s']): b=list(a); b[7]=max(1e-4,a[7]*.115); setze(o,b); A.append(o)
+        if not p['zcol'].hide_render:
+            ort=Vector((RU[i]['ort'][0],-RU[i]['ort'][2],RU[i]['ort'][1]))
+            for o,z2,k,ro,fest,j in p['zu']:
+                if fest: continue
+                x2=clip01((e['auf']-.08-j*.022)/.72); g_=1-(1-x2)**2.4; na=e['nach']; o.location=ort+z2*g_*(1+.05*na); o.scale=(max(1e-4,k*S(0,.4,x2)),)*3; o.rotation_euler=ro+Vector((.5,-.2,.4))*(1-g_)*3+Vector((.35,-.08,.28))*na*(1 if j%2 else -1); A.append(o)
+    if fr is not None:
+        for o in A: key(o,fr)
 FL={}
 for f in LISTE:
     pf=f'{out}/{f:03d}.png'
@@ -76,7 +99,7 @@ for f in LISTE:
     hg.inputs[1].default_value=.45-.12*wb; s.view_settings.exposure=.30*wb; c.data.dof.focus_distance=D_; c.data.dof.aperture_fstop=.55+2.0*S(13,24,D_)
     n=d['n']; dl.inputs[0].default_value=(*lin(FARBE[NAMEN[n]] if 0<=n<7 else '#a9cdf2'),1)
     if bagda:
-        an=t<2.02 or t>8.95; TC.hide_render=not an; a,fort=d['clip']; CC.hide_render=not an or fort>.995
+        an=t<2.02 or t>8.95; TC.hide_render=not an; ob['bg'].hide_render=.83<t<9.79; a,fort=d['clip']; CC.hide_render=not an or fort>.995
         zu.data.vertices.foreach_set('co',(A_+(B_-A_)*d['offen']).ravel()); zu.data.update()
         for o in bt:
             for q,x in enumerate(ST): o.data.shape_keys.key_blocks[q+1].value=max(0,1-abs(a-x)*10)
@@ -85,7 +108,7 @@ for f in LISTE:
     for i,p in enumerate(P):
         e=d['p'][i]; setze(p['root'],e['root']); setze(p['H'],e['h']); setze(p['V'],e['v']); zuG=e['auf']<=.004; p['ganz'].hide_render=not zuG
         for o in p['halb']: o.hide_render=zuG
-        v=c.rotation_quaternion.inverted()@(pos(e['root'])-c.location); w=-v.z*math.tan(math.radians(15)); drin=v.z<-.5 and abs(v.y)<w+3.2 and abs(v.x)<w*16/9+3.2; p['col'].hide_render=not(e['da'] and drin)
+        v=c.rotation_quaternion.inverted()@(pos(e['root'])-c.location); w=-v.z*math.tan(math.radians(15)); drin=v.z<-.5 and abs(v.y)<w+3.2 and abs(v.x)<w*ASP+3.2; p['col'].hide_render=not(e['da'] and drin)
         for o,a in zip(p['sp'],e['s']): b=list(a); b[7]=max(1e-4,a[7]*.115) if e['auf']>.02 else 1e-4; setze(o,b); o.hide_render=e['auf']<=.02
         if e['auf']>.03 and drin:
             p['zcol'].hide_render=False; ort=Vector((RU[i]['ort'][0],-RU[i]['ort'][2],RU[i]['ort'][1]))
@@ -105,4 +128,9 @@ for f in LISTE:
                     continue
                 o.location=ort+z2*g_*(1+.05*na); o.scale=(max(1e-4,k*S(0,.4,x2)),)*3; o.rotation_euler=ro+Vector((.5,-.2,.4))*(1-g_)*3+Vector((.35,-.08,.28))*na*(1 if j%2 else -1)
         elif 'zcol' in p: p['zcol'].hide_render=True
+    if FEIN:
+        for o in set(BEW): o.animation_data_clear(); o.pop('q',None)
+        BEW.clear()
+        for fr,x in ((0,d['v']),(1,d),(2,d['w'])): bewegt(x,fr)
+        s.frame_set(1)
     s.cycles.seed=f; render(pf,W_,H_,spp*2 if an else spp)
