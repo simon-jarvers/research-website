@@ -8,11 +8,11 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);background:#94bfea;font:500 clamp(17px,.5vw + 12px,21px)/1.42 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
 h1,h2,p{margin:0}h1,h2{font-weight:750;letter-spacing:-.035em;line-height:.96;text-wrap:balance}
-h1{font-size:clamp(44px,6.6vw,112px)}h2{font-size:clamp(44px,5.6vw,96px)}p{text-wrap:pretty}
+h1{font-size:clamp(44px,6.6vw,112px)}h2{font-size:clamp(38px,4.7vw,84px)}p{text-wrap:pretty}
 #film{position:relative}
 #buehne{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip}
 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.wort{position:absolute;left:var(--r);top:0;bottom:0;width:min(31vw,30em);display:grid;align-content:center;gap:20px;opacity:0;visibility:hidden;transform-origin:0 50%;will-change:transform,opacity}
+.wort{position:absolute;left:var(--r);top:0;bottom:0;width:min(27vw,28em);display:grid;align-content:center;gap:20px;opacity:0;visibility:hidden;transform-origin:0 50%;will-change:transform,opacity}
 .wort.weit{width:min(40vw,40em)}.klein{font-size:.85em}
 button{font:inherit;font-weight:700;color:#fff;background:var(--ink);border:0;border-radius:99px;min-height:48px;padding:0 26px;justify-self:start;cursor:pointer}
 #punkte{position:absolute;right:max(6px,calc(var(--r)/4));top:50%;transform:translateY(-50%);display:grid}
@@ -35,6 +35,7 @@ button{font:inherit;font-weight:700;color:#fff;background:var(--ink);border:0;bo
 </div></main>
 <script>{
 // Each scene is 42 pre-rendered frames in 7 transparent sheets (3x2). Scenes overlap: while one flies past the lens, the next arrives from the distance.
+const HOCHKANT=false; // portrait sheets not rendered yet
 const N=42,JE=6,LANG=2.6,VERSATZ=.8,BLAU=['#d3e6fa','#86b4e5'];
 const S=[['tuete',BLAU,'start'],['lebkuchen',['#fa9d66','#e8703a'],'t0'],['maracuja',['#ffd766','#fbb91c'],'t1'],['kaffee',['#e6c2a2','#cfa07a'],'t2'],['himbeer',['#fb93a6','#ec5c7a'],'t3'],['nougat',['#fbdcb8','#efbd87'],'t4'],['mandel',['#fcdcdf','#f2b0b8'],'t5'],['pistazie',['#d5e3a8','#b5cb78'],'t6'],['tuete',BLAU,'ende']];
 const $=i=>document.getElementById(i),film=$('film'),cv=$('bild'),cx=cv.getContext('2d',{alpha:false}),ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches,GESAMT=(S.length-1)*VERSATZ+1;
@@ -67,14 +68,14 @@ function zeichne(){
   const n=da.length?Math.max(...da)+1:0;if(S[n]){brauche.add(pfad(S[n][0],n==letzte?N/JE-1:0));brauche.add(pfad(S[n][0],n==letzte?N/JE-2:1))}
   for(const p of brauche)dekodiere(p);if(offen.size>brauche.size+3)for(const[p,im]of offen)if(!brauche.has(p)){im.close();offen.delete(p);if(offen.size<=brauche.size+3)break}
   // words
-  S.forEach(([, ,id],i)=>{const u=uVon(i),e=$(id);let rein=weich(.41,.52,u),raus=weich(.80,.87,u);if(!i){rein=1;raus=weich(.10,.24,u)}if(i==letzte){rein=weich(.72,.9,u);raus=0}const o=rein*(1-raus);e.style.opacity=o;e.style.visibility=o<.01?'hidden':'visible';if(!ruhig)e.style.transform=`scale(${(.9+.1*rein+.5*raus).toFixed(4)})`});
+  S.forEach(([, ,id],i)=>{const u=uVon(i),e=$(id);let rein=weich(.41,.52,u),raus=weich(.80,.87,u);if(!i){rein=1;raus=weich(.10,.24,u)}if(i==letzte){rein=weich(.72,.9,u);raus=0}const o=rein*(1-raus);e.style.opacity=o;e.style.visibility=o<.01?'hidden':'visible';if(!ruhig)e.style.transform=`scale(${(.9+.1*rein+(i?.35:.06)*raus).toFixed(4)})`});
   const jetzt=klemm(S.findLastIndex((_,i)=>uVon(i)>=(i?.36:-1)),0,letzte)+'';if(jetzt!=alt){alt=jetzt;[...$('punkte').children].forEach((a,i)=>i==jetzt?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))}
 }
 function takt(){const d=ziel-ist;ist=Math.abs(d)<.0004||ruhig?ziel:ist+d*.16;zeichne();if(ist!==ziel)requestAnimationFrame(takt);else laeuft=0}
 function wecke(neu){if(!laeuft&&(neu||ist!==ziel)){laeuft=1;requestAnimationFrame(takt)}}
 const strecke=()=>film.offsetHeight-$('buehne').offsetHeight;
 function lies(){ziel=klemm(-film.getBoundingClientRect().top/strecke())*GESAMT;if(ist<0)ist=ziel;wecke()}
-function masse(){const b=$('buehne'),d=Math.min(devicePixelRatio||1,2);W=Math.round(b.clientWidth*d);H=Math.round(b.clientHeight*d);cv.width=W;cv.height=H;const s=W/H<=.8?'h':'q';if(s!=satz){satz=s;for(const im of offen.values())im.close();offen.clear()}lies();wecke(true)}
+function masse(){const b=$('buehne'),d=Math.min(devicePixelRatio||1,2);W=Math.round(b.clientWidth*d);H=Math.round(b.clientHeight*d);cv.width=W;cv.height=H;const s=W/H<=.8&&HOCHKANT?'h':'q';if(s!=satz){satz=s;for(const im of offen.values())im.close();offen.clear()}lies();wecke(true)}
 const hin=(i,art)=>{const u=i==0?0:i==S.length-1?1:.66;scrollTo({top:film.offsetTop+strecke()*(i*VERSATZ+u)/GESAMT,behavior:art||'auto'})};
 $('punkte').innerHTML=S.map(([, ,id])=>`<a href="#${id}" aria-label="${document.querySelector('#'+id+' :is(h1,h2)').textContent}"></a>`).join('');
 $('punkte').addEventListener('click',e=>{const a=e.target.closest('a');if(a){e.preventDefault();hin([...a.parentNode.children].indexOf(a))}});
