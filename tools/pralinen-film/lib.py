@@ -104,7 +104,7 @@ def koerper(kind,seed):
     def eckig(p):
         x,y,th,c=ring(p); z=p[...,2]; box=lambda q,h,r:np.sqrt(sum(np.maximum(np.abs(a)-b+r,0)**2 for a,b in zip(q,h)))+np.minimum(np.maximum.reduce([np.broadcast_to(np.abs(a)-b+r,z.shape) for a,b in zip(q,h)]),0)-r
         if kind=='raute': zb=-.34; X,Y,Z=raute(p); b=box((X,Y,Z),RA,.10); d2=np.maximum(np.abs(X[:,:,:1])-RA[0],np.abs(Y[:,:,:1])-RA[1])
-        else: zb=-.55; k=1+.12*(z+.5); b=box((x*k,y*k,z-.05*np.cos(x*1.5)*np.cos(y*1.5)),(.95,.92,.55),.20); d2=np.maximum(np.abs(x)-.95,np.abs(y)-.92)
+        else: zb=-.55; k=1+.12*(z+.5); q=p*np.array([1,1,.6]); b=box((x*k*(1+.05*y)+.045*vn(q*1.1+4)+.018*vn(q*2.8+9)+.05*z,y*k*(1-.05*x)+.045*vn(q*1.2+14)+.018*vn(q*3+22),z-.05*np.cos(x*1.5)*np.cos(y*1.5)+(.035*vn(q*1.2+31)+.030*x-.02*y)*np.clip(z+.55,0,1)),(.93,.88,.53),.17); d2=np.maximum(np.abs(x)-.95,np.abs(y)-.92)
         R=.055+.05*vn(c*2.2+seed)+.05*np.maximum(vn(c*4+seed+2),0); h=.022+.17*np.exp(-np.maximum(d2+.05,0)/.045); sk=smax((z-zb-h)*.8,(d2-R)*.85,.025); return np.maximum(smin(b-.010*vn(p*2+seed),sk,.05),zb-z)
     return kugel if kind=='kugel' else eckig
 BOX={'kugel':((-1.32,-1.32,-1.05),(1.32,1.32,1.08)),'raute':((-1.85,-1.12,-.40),(1.85,1.12,.46)),'quader':((-1.2,-1.2,-.61),(1.2,1.2,.68))}

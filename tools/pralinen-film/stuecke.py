@@ -4,13 +4,13 @@ def materials():
     M['choc']=mat('choc',(.028,.0100,.0052),.38,.46,coat=.20,sss=.10,sssr=(1,.32,.1),sssc=.12,bump=[(3,.010,2),(60,.0009,4)],mottle=.05)
     M['cut']=mat('cut',vcol=True,spec=.4,sss=.35,sssr=(1,.45,.2),sssc=.05,bump=[(45,.0022,5)])
     next(x for x in M['choc'].node_tree.nodes if x.type=='BSDF_PRINCIPLED').inputs['Coat Roughness'].default_value=.27
+    M['marz']=mat('marz',vcol=True,spec=.12,sss=.40,sssr=(1,.75,.45),sssc=.05,bump=[(16,.022,8),(48,.009,5),(130,.003,3)])
     M['bruch']=mat('bruch',vcol=True,spec=.3,sss=.05,bump=[(18,.010,6),(70,.002,3)])
     M['nass']=mat('nass',vcol=True,spec=.55,sss=.55,sssr=(1,.35,.12),sssc=.10,coat=.15,bump=[(4.5,.060,3),(13,.012,4)])
     M['zucker']=mat('zucker',vcol=True,spec=.5,sss=.5,sssr=(1,.55,.22),sssc=.06,coat=.25,bump=[(26,.006,6)])
     M['crumb']=mat('crumb',(.43,.215,.070),.85,.2,sss=.15,sssr=(1,.5,.2),sssc=.08,bump=[(14,.016,8)])
     M['crumbd']=mat('crumbd',(.33,.15,.045),.85,.2,sss=.12,sssr=(1,.5,.2),sssc=.08,bump=[(14,.016,8)])
-    M['sugar']=mat('sugar',(.96,.40,.018),.16,.7,sss=.30,sssr=(1,.5,.1),sssc=.1,metal=.35,coat=.6,bump=[(9,.030,3),(55,.0035,2)])
-    b=next(x for x in M['sugar'].node_tree.nodes if x.type=='BSDF_PRINCIPLED'); b.inputs['Emission Color'].default_value=(1,.40,.02,1); b.inputs['Emission Strength'].default_value=.16  # light carried inside the crystal
+    M['sugar']=mat('sugar',(.74,.30,.022),.20,.8,sss=.10,sssr=(1,.4,.05),sssc=.05,metal=.78,coat=.8,bump=[(7,.050,2),(34,.010,3)])  # amber with a gold film: dark flanks, single facets that flash
     M['rasp']=mat('rasp',(.32,.009,.024),.62,.3,sss=.25,sssr=(1,.12,.1),sssc=.05,sheen=.15,bump=[(16,.010,6)])
     M['krok']=mat('krok',vcol=True,spec=.5,sss=.35,sssr=(1,.6,.3),sssc=.05,coat=.18,bump=[(30,.006,5)])
     M['cocoa']=mat('cocoa',(.125,.038,.0145),.95,.08)
@@ -30,7 +30,7 @@ def ganache(c,d,po=.55,rau=1.):
 def marzipan(c,d):  # fine almond paste, torn: soft lumps, a fine grain, small tears
     c=np.array(c);d=np.array(d)
     def fn(p,s):
-        w,i=worley(p*11+fbm(p*7,2,s)[...,None]*.6,s); h=.040*fbm(p*3.5,4,s,.55)+.014*(1-w)*(.4+i)+.006*fbm(p*24,2,s+1)-.05*np.clip(fbm(p*6,3,s+3)-.55,0,1); t=np.clip(.35+.35*fbm(p*5,4,s+4)+.25*(i-.5),0,1)[...,None]; w2,i2=worley(p*34,s+6); k=((w2<.20)&(i2>.80))[...,None]*.35; return h,(c*(1-t*.5)+d*t*.5)*(1-k)+d*k
+        w,i=worley(p*11+fbm(p*7,2,s)[...,None]*.6,s); h=.050*fbm(p*3.0,5,s,.62)+.024*(1-w)*(.3+i)+.014*fbm(p*20,2,s+1)-.07*np.clip(fbm(p*6,3,s+3)-.55,0,1); t=np.clip(.35+.35*fbm(p*5,4,s+4)+.25*(i-.5),0,1)[...,None]; w2,i2=worley(p*34,s+6); k=((w2<.30)&(i2>.70))[...,None]*.55; w3,i3=worley(p*26,s+9); hl=(sm(.42,.25,w3)*(i3>.60))[...,None]*.45; c_=c*1.18+.05; return h,((c*(1-t*.6)+d*t*.6)*(1-hl)+c_*hl)*(1-k)+d*.8*k
     return fn
 def frucht(c,d,wel=1.):  # puree / jam: smooth, wet, light sinking in
     c=np.array(c);d=np.array(d)
@@ -50,8 +50,8 @@ FILL={'himbeer':dict(fn=frucht((.245,.004,.017),(.150,.002,.010),1.0),rough=.20,
  'kaffee':dict(fn=ganache((.092,.036,.016),(.042,.015,.007),.62,1.1),rough=.42,mat='cut'),
  'lebkuchen':dict(fn=mit(ganache((.128,.049,.017),(.064,.022,.008),.5,1.3),[(9,.16,.20,(.80,.25,.015),.012),(34,.17,.24,(.010,.006,.004),.002)]),rough=.5,mat='cut'),
  'nougat':dict(fn=mit(ganache((.265,.118,.046),(.175,.073,.027),.93,.7),[(15,.10,.22,(.46,.26,.11),.008)]),rough=.36,mat='cut'),
- 'mandel':dict(fn=marzipan((.72,.52,.27),(.55,.35,.15)),rough=.6,mat='cut'),
- 'pistazie':dict(fn=mit(marzipan((.45,.42,.115),(.33,.31,.075)),[(16,.10,.22,(.20,.22,.04),.006)]),rough=.6,mat='cut')}
+ 'mandel':dict(fn=marzipan((.72,.52,.27),(.55,.35,.15)),rough=.92,mat='marz'),
+ 'pistazie':dict(fn=mit(marzipan((.45,.42,.115),(.33,.31,.075)),[(16,.10,.22,(.20,.22,.04),.006)]),rough=.92,mat='marz')}
 KIND={'mandel':'raute','pistazie':'quader'}; SEED=dict(himbeer=1,maracuja=2,kaffee=3,lebkuchen=4,nougat=5,mandel=6,pistazie=7)
 def crystal(s):  # irregular rock-sugar shard: hull of a few corners on a squashed, slanted prism
     r=np.random.default_rng(s*13+1); L,W,H=r.uniform(.62,1.15),r.uniform(.58,.92),r.uniform(.42,.70); a=np.sort(r.uniform(0,2*np.pi,6)+0)*.35+np.arange(6)*math.pi/3*.95; P=np.c_[np.cos(a)*W,np.sin(a)*H]; bm=bmesh.new()
@@ -71,8 +71,8 @@ def kroka(s):  # nut bits boiled in sugar: a dense, knobbly lump, crystallised s
 def gebrannt(seed):  # almond in a smooth, mottled amber sugar shell
     v,f=ico(6); t=1-.20*v[:,0]; w,i=worley(v*4.5,seed); d=1+.055*fbm(v*1.8+seed,3)+.030*(1-w)*(.3+i)+.010*fbm(v*11,3,seed); m=np.clip(.45+.55*fbm(v*5,5,seed,.65)+.25*fbm(v*1.5,2,seed+3),0,1)[:,None]
     return v*np.c_[np.full(len(v),.62),.41*t,.33*t]*d[:,None],f,np.c_[np.array([.30,.085,.012])*(1-m)+np.array([.68,.33,.085])*m,.24+.30*m]
-himb=lambda s:brocken(s,(1,.82,.66),15,.05,.05,.055,off=(.5,.9),kerb=3)
-speku=lambda s:brocken(s,(1,.85,.7),12,.09,.09,.10,kerb=3,pw=7)
+himb=lambda s:brocken(s,(1,.82,.66),15,.05,.05,.055,off=(.5,.9),kerb=3,step=.022 if s<20 else .042)
+speku=lambda s:brocken(s,(1,.85,.7),12,.09,.09,.10,kerb=3,pw=7,step=.022 if s>9 else .042)
 def piece(name,M,cut=False):
     sd=SEED[name]; kind=KIND.get(name,'kugel'); me=body(kind,sd); bv=BVHTree.FromPolygons([v.co[:] for v in me.vertices],[p.vertices[:] for p in me.polygons]); root=empty(name); H=empty(); V=empty(); H.parent=V.parent=root; random.seed(sd); r=np.random.default_rng(sd)
     if cut:
@@ -104,8 +104,8 @@ def piece(name,M,cut=False):
         for k in ks: k.materials.append(M['sugar'])
         pts=[]
         for _ in range(4000):
-            d=dome(1,.34,.6)[0]
-            if len(pts)<11 and all(math.dist(d,q[0])>.135 for q in pts): pts.append((d,r.uniform(.072,.118)))
+            d=dome(1,.46,.5)[0]; d=(d[0]*1.25,d[1]*.85-.04,d[2])
+            if len(pts)<11 and all(math.dist(d,q[0])>.170 for q in pts): pts.append((d,r.uniform(.068,.112)))
         split(pts,ks,sink=.42,flach=True)
     if name=='kaffee': # dusted from above: falls straight down, thick on the crown, thinning to nothing, clumpy
         gr=[me_of(obj('c',*lump(i+40,2,.3),M['cocoa'])) for i in range(4)]; N=150000; X=r.uniform(-1.15,1.15,(N,2)); q=np.hypot(X[:,0]-.06,X[:,1]+.05); P3=np.c_[X,X[:,0]*0]; fl=fbm(P3*3.2,3,5); kl=fbm(P3*11,2,8); w=(np.exp(-(q/.56)**2.4)*(.62+.55*fl+.75*np.clip(kl,-.4,1))+.012)*.62; ok=r.random(N)<w
