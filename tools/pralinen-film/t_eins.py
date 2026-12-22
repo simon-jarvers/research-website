@@ -1,11 +1,11 @@
 from stuecke import *
 import sys
-n=sys.argv[1]; s=reset(); s.render.threads_mode='FIXED'; s.render.threads=1; M=materials(); backdrop(lin('#f1dcc6')); world((.55,.55,.55),.35)
+n=sys.argv[1]; s=reset(); s.render.threads_mode='FIXED'; s.render.threads=1; M=materials(); backdrop(lin('#f1dcc6')); world((.55,.55,.55),.35); s.render.resolution_percentage=100
 area((-9,-6,8),(0,0,.8),8,2600,(1,.975,.94),8); area((9,-5,7),(0,0,.5),5,500,(.9,.95,1)); area((0,-14,6),(0,0,.8),8,500)
 z={'mandel':.40,'pistazie':.6}.get(n,.985)
 if sys.argv[2]=='ganz': a,_,_=piece(n,M); a.location=(0,0,z); a.rotation_euler=(.05,0,.35 if n in('mandel','pistazie') else .2)
 else:
     r,H,V=piece(n,M,True); r.location=(0,0,z); H.rotation_euler=(-.06,0,.10)
     for o in list(V.children): bpy.data.objects.remove(o)
-camera((0,-17,9 if sys.argv[2]=='ganz' else 5),(0,0,.85 if z>.9 else .5),115,8,17.6)
+camera((0,-17,9 if sys.argv[2]=='ganz' else 5),(0,0,.85 if z>.9 else .5),175,8,17.6)
 render(f'e_{n}_{sys.argv[2]}.png',400,400,40)
