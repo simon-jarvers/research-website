@@ -12,8 +12,8 @@ const N = 7, T0 = 1.9, F = T0 + N, ENDE = F + 1.75, start = i => T0 + i;
 /* ---------- what can be directed ---------- */
 const STANDARD = { dist: 12.5, arc: .09, tilt: .05, gap: 1, spread: 1, open: .36, text: 1, turn: 1, side: 1 };
 const REGLER = { dist: ['Camera distance', 8, 20, .5], arc: ['Camera turn', 0, .5, .01], tilt: ['Camera height', -.4, .4, .01], gap: ['Halves apart', .6, 1.6, .05], turn: ['Second half turned away', 0, 1.6, .05], spread: ['Ingredient spread', .6, 1.6, .05], open: ['Opening length', .15, .6, .01], text: ['Text size', .6, 1.5, .05] };
-const frisch = () => ({ scroll: 2.4, scenes: texte.map((_, i) => ({ ...STANDARD, side: i % 2 ? -1 : 1, arc: i % 2 ? -.09 : .09, tilt: [.04, -.10, .10, -.14, .03, .14, .02][i] })) });
-let R = frisch(); try { const g = JSON.parse(localStorage.getItem('blocking-4')); if (g?.scenes?.length === N) { R = g; R.scenes.forEach(r => { r.turn ??= 1; }); } } catch {}
+const frisch = () => ({ scroll: 2.4, scenes: texte.map((_, i) => ({ ...STANDARD, side: i % 2 ? 1 : -1, arc: i % 2 ? .09 : -.09, tilt: [.04, -.10, .10, -.14, .03, .14, .02][i] })) });
+let R = frisch(); try { let g = JSON.parse(localStorage.getItem('blocking-5')); if (!g && (g = JSON.parse(localStorage.getItem('blocking-4')))) g.scenes.forEach(r => { r.side *= -1; r.arc *= -1; }); if (g?.scenes?.length === N) { R = g; R.scenes.forEach(r => { r.turn ??= 1; }); } } catch {}
 
 // How each praline breaks: position and turn of the back half (h) and the front half (v). A front half at y = 3.0 shows its full face,
 // around 2.1 a three-quarter view, around 1.7 almost only its edge. No two are alike.
@@ -73,10 +73,12 @@ function baue() {
   P.forEach((p, i) => { const r = ruhe[i], a = p.pack; const o = p.ort = ORT(i);
     p.bahn = new T.CatmullRomCurve3([a, V(a.x * .6, 5.4, a.z * .5), V(o.x * .12, 8.2, o.z * .3), V(o.x * .72, o.y + .5, o.z), o], false, 'centripetal'); });
   // time, x y z, pitch of the whole view, then turn (a) and height (b) around the subject, roll
-  const bx = quer ? -3.1 : 0, bz = quer ? 25 * f : 33 * f / 1.35, by = quer ? 5.1 : 7.4, mitte = quer ? 12.7 : 16.2, gz = quer ? Math.max(27, 40 / kam.aspect) : Math.max(41, 15.2 / kam.aspect * 1.25), K = (t, x, y, z, el, a = 0, b = 0, r = 0) => tasten.push([t, x, y, z, el, a, b, r]); tasten = [];
+  const bx = quer ? -3.1 : 0, bz = quer ? 25 * f : 33 * f / 1.35, by = quer ? 5.1 : 7.4, mitte = quer ? 12.7 : 16.2, gz = quer ? Math.max(27, 40 / kam.aspect) : Math.max(41, 15.2 / kam.aspect * 1.25), 
+    // stored as the point the camera looks at, its distance and its angles, so the aim stays steady while it moves
+    K = (t, x, y, z, el, a = 0, b = 0, D = z) => { const p = el + b; tasten.push([t, x - Math.sin(a) * Math.cos(p) * D, y + Math.sin(p) * D, z - Math.cos(a) * Math.cos(p) * D, D, a, p]); }; tasten = [];
   K(0, bx - .4, by, bz, -.05, -.02); K(.45, bx + .2, by + .3, bz, -.05, .01); K(1.0, 0, mitte, gz, -.01); K(1.36, 0, mitte, gz * .98, 0);
   ruhe.forEach((r, i) => { const pos = (al, be, k) => [r.c.x + r.d * k * Math.sin(al) * Math.cos(be), r.c.y + r.d * k * Math.sin(be), r.c.z + r.d * k * Math.cos(al) * Math.cos(be)];
-    K(start(i) + .20, ...pos(r.arc, r.tilt, 1.03), 0, r.arc, -r.tilt); K(start(i) + .84, ...pos(-r.arc, r.tilt * .5, .97), 0, -r.arc, -r.tilt * .5); });
+    K(start(i) + .20, ...pos(r.arc, r.tilt, 1.03), 0, r.arc, -r.tilt, r.d * 1.03); K(start(i) + .84, ...pos(-r.arc, r.tilt * .5, .97), 0, -r.arc, -r.tilt * .5, r.d * .97); });
   K(F + .40, 0, mitte, gz * .98, 0); K(F + .72, 0, mitte, gz, -.01); K(F + 1.25, bx, by, bz, -.05); K(ENDE, bx - .3, by, bz * .99, -.05, -.01);
   // words
   const k = .01; worte.forEach(({ o, e }, i) => { let g = 1; if (i === 0 || i > N) { g = quer ? 1.95 : 1.55; e.style.width = quer ? '460px' : '430px'; o.position.set((quer ? bx - 9.4 : -3.4), quer ? 5.3 : 13.2, quer ? 0 : -1); o.rotation.set(0, quer ? .16 : 0, 0); }
@@ -87,8 +89,8 @@ function baue() {
 }
 function kamera(t) { // smooth curve through all keys, so the camera never stops dead
   let k = 0; while (k < tasten.length - 2 && t > tasten[k + 1][0]) k++; const A = tasten[Math.max(0, k - 1)], B = tasten[k], C = tasten[k + 1], D = tasten[Math.min(tasten.length - 1, k + 2)], h = C[0] - B[0], u = clamp((t - B[0]) / h), o = [];
-  for (let j = 1; j < 8; j++) { const s1 = (B[j] - A[j]) / (B[0] - A[0] || 1), s2 = (C[j] - B[j]) / h, s3 = (D[j] - C[j]) / (D[0] - C[0] || 1), m = (a, b) => a * b <= 0 ? 0 : 2 * a * b / (a + b), m1 = k ? m(s1, s2) : 0, m2 = k < tasten.length - 2 ? m(s2, s3) : 0, u2 = u * u, u3 = u2 * u; o.push((2 * u3 - 3 * u2 + 1) * B[j] + (u3 - 2 * u2 + u) * h * m1 + (3 * u2 - 2 * u3) * C[j] + (u3 - u2) * h * m2); }
-  return o;
+  for (let j = 1; j < 7; j++) { const s1 = (B[j] - A[j]) / (B[0] - A[0] || 1), s2 = (C[j] - B[j]) / h, s3 = (D[j] - C[j]) / (D[0] - C[0] || 1), m = (a, b) => a * b <= 0 ? 0 : 2 * a * b / (a + b), m1 = k ? m(s1, s2) : 0, m2 = k < tasten.length - 2 ? m(s2, s3) : 0, u2 = u * u, u3 = u2 * u; o.push((2 * u3 - 3 * u2 + 1) * B[j] + (u3 - 2 * u2 + u) * h * m1 + (3 * u2 - 2 * u3) * C[j] + (u3 - u2) * h * m2); }
+  const [x, y, z, weit, a, p] = o; return [x + Math.sin(a) * Math.cos(p) * weit, y - Math.sin(p) * weit, z + Math.cos(a) * Math.cos(p) * weit, 0, a, p, 0];
 }
 
 /* ---------- one frame ---------- */
@@ -114,7 +116,7 @@ function zeichne() {
     if (weite > .001) { v1.subVectors(p.root.position, blick); const z = v1.z; v1.z = 0; const l = v1.length() || 1; p.root.position.addScaledVector(v1, weite * linse * st(.5, 3.2, l) / l); }
     q1.setFromAxisAngle(p.achse, (g1 * 2.2 + (t - s0) * .5) * st(0, .5, g1)); p.root.quaternion.copy(q1).multiply(p.q0);
     // calm opening: a crack, then both halves drift apart and the front one turns its face to us
-    const spalt = st(0, .22, oeffnen), dr = st(.10, 1, oeffnen), s = w.s, G = w.gap * (p.rund ? 1 : .95); e1.set(lerp(.42, p.rund ? .16 : .34, dr), lerp(-1.3, -.14, st(ti - .3, ti + .5, t)) - (t - ti - .5) * .25, 0); q3.setFromEuler(e1); p.root.quaternion.slerp(q3, fokus);
+    const spalt = st(0, .22, oeffnen), dr = st(.10, 1, oeffnen), s = w.s, G = w.gap * (p.rund ? 1 : .95); e1.set(lerp(.42, p.rund ? .16 : .34, dr), lerp(-1.3, -.14, st(ti - .3, ti + .5, t)) - (t - ti - .5) * .25 - (quer ? (w.s - (i % 2 ? -1 : 1)) * .2 : 0), 0); q3.setFromEuler(e1); p.root.quaternion.slerp(q3, fokus);
     const po = POSE[i], tn = w.turn, hq = (a, k) => quer ? a[k] : [a[0] * .42, a[0] < 0 ? .98 : -1.05, a[2]][k], gy = lerp(2.95, po.vr[1], tn), bogen = Math.sin(dr * Math.PI);
     p.hinten.position.set(hq(po.h, 0) * dr * G, hq(po.h, 1) * dr * G, po.h[2] * dr - .05 * spalt); p.hinten.rotation.set(po.hr[0] * dr, po.hr[1] * dr * tn, po.hr[2] * dr);
     p.vorne.position.set((hq(po.v, 0) * dr + .22 * bogen) * G, hq(po.v, 1) * dr * G, .22 * spalt + po.v[2] * dr + .9 * bogen); p.vorne.rotation.set(po.vr[0] * dr * tn, gy * dr, po.vr[2] * dr);
@@ -153,7 +155,7 @@ $('zeit').max = ENDE; $('zeit').addEventListener('input', e => { stopp(); geh(+e
 const stopp = () => { spielt = 0; $('spiel').textContent = 'Play'; }; $('spiel').addEventListener('click', () => { if (spielt) return stopp(); if (t > ENDE - .05) { geh(0); t = 0; } spielt = 1; $('spiel').textContent = 'Pause'; uhr = 0; los(); }); addEventListener('wheel', stopp, { passive: true }); addEventListener('touchstart', e => { if (!e.target.closest('#pult,#leiste')) stopp(); }, { passive: true });
 $('regler').innerHTML = Object.entries(REGLER).map(([k, [n, a, b, s]]) => `<label for="r-${k}"><span>${n}</span><output id="o-${k}"></output><input type="range" id="r-${k}" min="${a}" max="${b}" step="${s}"></label>`).join('');
 $('auswahl').innerHTML = '<option value="-1">All pralines</option>' + texte.map((s, i) => `<option value="${i}">${s.en[0]}</option>`).join('');
-const betrifft = () => +$('auswahl').value < 0 ? R.scenes : [R.scenes[$('auswahl').value]], merke = () => { try { localStorage.setItem('blocking-4', JSON.stringify(R)); } catch {} };
+const betrifft = () => +$('auswahl').value < 0 ? R.scenes : [R.scenes[$('auswahl').value]], merke = () => { try { localStorage.setItem('blocking-5', JSON.stringify(R)); } catch {} };
 function zeigWerte() { const r = +$('auswahl').value < 0 ? R.scenes[0] : R.scenes[$('auswahl').value]; for (const k in REGLER) { const v = k === 'arc' && +$('auswahl').value < 0 ? Math.abs(r[k]) : r[k]; $('r-' + k).min = k === 'arc' && +$('auswahl').value >= 0 ? -.5 : REGLER[k][1]; $('r-' + k).value = v; $('o-' + k).textContent = (+v).toFixed(2).replace(/\.?0+$/, ''); } $('r-scroll').value = R.scroll; $('o-scroll').textContent = R.scroll.toFixed(1); $('seite').textContent = +$('auswahl').value < 0 ? 'Swap all sides' : r.side > 0 ? 'Praline is right, swap' : 'Praline is left, swap'; }
 function waehle(k) { const i = k - 2; if (i >= 0 && i < N && +$('auswahl').value >= 0) { $('auswahl').value = i; zeigWerte(); } }
 $('auswahl').addEventListener('change', () => { zeigWerte(); const v = +$('auswahl').value; if (v >= 0) { stopp(); geh(start(v) + .60); } });
