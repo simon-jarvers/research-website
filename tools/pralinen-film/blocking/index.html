@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><title>Pralinen: Blocking</title>
-<meta name="claude:search" content="Low-res blocking scene for a praline scroll film. Scroll or press play to follow the camera out of a gift bag, over the top and down through seven pralines that open one by one, then back into the bag. Sliders set camera distance, arc, text size and timing per scene, and the settings can be copied. Previz, animatic, camera layout tool.">
+<meta name="claude:search" content="Low-res blocking scene for a praline scroll film. Scroll or press play to watch pralines rise out of a gift bag, then glide past seven of them one at a time as each opens and closes, until they drop back into the bag. Sliders set camera distance, arc, text size and timing per scene, and the settings can be copied. Previz, animatic, camera layout tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="modulepreload" href="three.module.min.js">
 <style>
 @font-face{font-family:"Hanken Grotesk";src:url(hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -18,12 +18,12 @@ button,select{font:inherit;font-weight:650;color:var(--ink);background:#efe9e6;b
 :focus-visible{outline:3px solid #c0392b;outline-offset:2px}
 #pult{position:absolute;right:12px;top:12px;width:286px;max-height:calc(100% - 128px);overflow:auto;background:#fff;border-radius:14px;padding:12px;display:grid;gap:8px}#pult[hidden]{display:none}
 #pult label{display:grid;grid-template-columns:1fr auto;font-weight:600}#pult label input[type=range]{grid-column:1/-1}output{font-variant-numeric:tabular-nums}#regler{display:grid;gap:1px}#pult select{width:100%}#pult .paar{display:flex;gap:8px;flex-wrap:wrap}#pult .paar button{flex:1}#pult label.haken{display:flex;gap:8px;align-items:center;min-height:32px}#folgen{width:18px;height:18px;accent-color:var(--ink)}
-#karte{width:100%;height:190px;background:#efe9e6;border-radius:9px}#text{width:100%;height:70px;font:13px monospace}
+#karte{width:100%;height:130px;background:#efe9e6;border-radius:9px}#text{width:100%;height:70px;font:13px monospace}
 @media(max-width:899px){#pult{left:12px;width:auto;max-height:52%}#karte{height:120px}}
 </style></head><body>
 <main id="film"><div id="buehne"><canvas id="hinten"></canvas><div id="worte"></div><canvas id="vorn"></canvas><p id="warte">Loading the scene</p>
 <section id="pult" aria-label="Director controls" lang="en">
-<canvas id="karte" role="img" aria-label="Side view of the set with bag, pralines and camera path"></canvas>
+<canvas id="karte" role="img" aria-label="Top view of the set with bag, pralines and camera path"></canvas>
 <select id="auswahl" aria-label="Scene to change"></select><div id="regler"></div>
 <div class="paar"><button type="button" id="seite"></button></div>
 <label class="haken" for="folgen"><input type="checkbox" id="folgen" checked>Controls follow the scene</label>
