@@ -35,4 +35,4 @@ From blocking to photoreal frames:
     python film_blocking.py pose16.json out 960 28 0 4                   # render, worker 0 of 4 (add 0,40,56 for single frames)
     python webpv.py out frames                                           # clean grain and stray shadows, pack 3x3 WebP sheets
 
-`packen7.py` stacks the seven pralines so that they stay inside the film. `mach_vorschau.py` turns the blocking page into the page that plays the rendered frames.
+A bag holds six: the film opens with the almond marzipan and is refilled with the pistachio one. `t_pack.py` finds a turn for each marzipan in which it touches no neighbour. `mach_vorschau.py` turns the blocking page into the page that plays the rendered frames.

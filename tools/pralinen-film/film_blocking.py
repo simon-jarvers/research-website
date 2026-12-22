@@ -3,7 +3,7 @@ Every camera, praline, half, splinter, bag and clip position comes from the page
 from szenen import *
 import tuete
 from tuete import W,D,NK,bag,clip,fenster
-tuete.HZ=1.1; tuete.W,tuete.D=2.75,2.10
+tuete.HZ=1.
 from mathutils import Quaternion,Euler
 import sys,os,json
 pose,out,W_,spp,k_,K_=sys.argv[1],sys.argv[2],*map(int,sys.argv[3:7]); J=json.load(open(pose)); FR=J['f']; RU=J['ruhe']; os.makedirs(out,exist_ok=True); H_=W_*9//16
@@ -31,7 +31,7 @@ def bauen(pfad):  # everything once; the workers only open the file
         for k in range(6): o=obj('splitter',*brocken(i*9+k+60,(1,.8,.34),9,.03,.03,.05,step=.07),M['choc']); o.parent=root; sp.append(o)
         for o in [root,H,V]+sp: o.rotation_mode='QUATERNION'
         ein(n,[root]+list(root.children_recursive)); vor=set(bpy.data.objects); A=zutaten(n,Z,M); ein(n+'_z',[o for o in bpy.data.objects if o not in vor])
-        info['P'].append(dict(root=root.name,H=H.name,V=V.name,sp=[o.name for o in sp],zu=[(o.name,x,z,y,k,list(ro)) for o,x,z,y,k,ro in A])); print('gebaut',n,flush=True)
+        info['P'].append(dict(ganz=root['ganz'],halb=list(root['halb']),root=root.name,H=H.name,V=V.name,sp=[o.name for o in sp],zu=[(o.name,x,z,y,k,list(ro)) for o,x,z,y,k,ro in A])); print('gebaut',n,flush=True)
     zu=baueTuete(info,pfad)
     band,bt=clip(ST); g=backdrop(lin('#a9cdf2')); g.is_shadow_catcher=True; g.visible_glossy=False; g.visible_diffuse=False; ein('tuete',[zu,g]); ein('clip',[band]+bt); info.update(band=band.name,bt=[o.name for o in bt]); json.dump(info,open(pfad+'.json','w')); bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(pfad+'.blend'),compress=False)
 if out=='bauen': bauen('bau'); sys.exit()
@@ -41,7 +41,7 @@ if out=='tuete':
     bpy.data.collections['tuete'].objects.link(zu); bpy.data.objects[info['band']].location.z=NKH+.02; json.dump(info,open('bau.json','w')); bpy.ops.wm.save_mainfile(); sys.exit()
 bpy.ops.wm.open_mainfile(filepath=os.path.abspath('bau.blend')); s=bpy.context.scene; I=json.load(open('bau.json')); q=np.load('bau.npz'); A_,B_=q['A'],q['B']; ob=bpy.data.objects; hg_=None
 wn=s.world.node_tree.nodes; hg,dl=sorted([x for x in wn if x.type=='BACKGROUND'],key=lambda x:abs(x.inputs[1].default_value-.45))[:2]; Z={k:bpy.data.materials.get(v) if v else None for k,v in I['Z'].items()}
-P=[dict(root=ob[p['root']],H=ob[p['H']],V=ob[p['V']],sp=[ob[x] for x in p['sp']],col=bpy.data.collections[n],zcol=bpy.data.collections[n+'_z'],A=[(ob[a],x,z,y,k,ro) for a,x,z,y,k,ro in p['zu']]) for n,p in zip(NAMEN,I['P'])]; tiefe=[-3.5,2.6,-1.6,1.4,-5.5,3.4,-2.6,.8,-4.4,1.9,-6,.4]
+P=[dict(ganz=ob[p['ganz']],halb=[ob[x] for x in p['halb']],root=ob[p['root']],H=ob[p['H']],V=ob[p['V']],sp=[ob[x] for x in p['sp']],col=bpy.data.collections[n],zcol=bpy.data.collections[n+'_z'],A=[(ob[a],x,z,y,k,ro) for a,x,z,y,k,ro in p['zu']]) for n,p in zip(NAMEN,I['P'])]; tiefe=[-3.5,2.6,-1.6,1.4,-5.5,3.4,-2.6,.8,-4.4,1.9,-6,.4]
 for i,p in enumerate(P):
     n=NAMEN[i]; r=RU[i]; T=[]; p['zcol'].hide_render=True
     for j,(o,x,z,y,k,ro) in enumerate(p['A']):
@@ -83,7 +83,8 @@ for f in LISTE:
         band.location=l0+Vector((4.6*fort,-3.2*fort,1.5*fort-7.4*fort*fort)); band.rotation_quaternion=Euler((5*fort,-2.4*fort,1.5*fort)).to_quaternion()@q0
     ci=c.matrix_world
     for i,p in enumerate(P):
-        e=d['p'][i]; setze(p['root'],e['root']); setze(p['H'],e['h']); setze(p['V'],e['v'])
+        e=d['p'][i]; setze(p['root'],e['root']); setze(p['H'],e['h']); setze(p['V'],e['v']); zuG=e['auf']<=.004; p['ganz'].hide_render=not zuG
+        for o in p['halb']: o.hide_render=zuG
         v=c.rotation_quaternion.inverted()@(pos(e['root'])-c.location); w=-v.z*math.tan(math.radians(15)); drin=v.z<-.5 and abs(v.y)<w+3.2 and abs(v.x)<w*16/9+3.2; p['col'].hide_render=not(e['da'] and drin)
         for o,a in zip(p['sp'],e['s']): b=list(a); b[7]=max(1e-4,a[7]*.115) if e['auf']>.02 else 1e-4; setze(o,b); o.hide_render=e['auf']<=.02
         if e['auf']>.03 and drin:

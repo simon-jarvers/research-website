@@ -18,6 +18,7 @@ let R = frisch(); try { let g = JSON.parse(localStorage.getItem('blocking-5')); 
 // How each praline breaks: the cut runs along the line of sight and the praline opens like a book, hinged at the back, but never evenly.
 // One half leads and shows its inside, the other hangs back. Per half, left then right:
 // [turn of the inside to us, lean to its side, tip towards (+) or away (-), height, nearness], then the gap between them.
+const LIEGT = { 5: 250 / 57.2958, 6: 10 / 57.2958 }, SCHWEBT = { 5: -.35 + 2 * Math.PI, 6: -.35 }; // turn of the two marzipans in the bag and in the group
 const RAD = [1.06, 1.06, 1.06, 1.06, 1.06, 1.45, 1.2]; // room each one needs while flying
 const POSE = [
   { l: [1.16, .05, .06, .16, .25], r: [.66, .42, -.22, -.26, -.35], g: .20 }, { l: [.58, .10, .26, .30, -.45], r: [1.14, .24, -.10, -.18, .30], g: .16 },
@@ -43,10 +44,11 @@ const film = tuetenModell(); film.material.envMapIntensity = .5; tuete.add(film)
 // clip: middle plate, two shoulders, two tips; only the creases bend
 const clip = new T.Group(), falz = []; { const m = new T.MeshStandardMaterial({ color: '#e0a93a', metalness: 1, roughness: .25, side: 2 }), platte = w => new T.Mesh(new T.BoxGeometry(w, .5, .03), m); clip.add(platte(.6));
   for (const s of [-1, 1]) { const a = new T.Group(), b = new T.Group(), p = platte(.38), q = platte(.34); a.position.x = s * .3; p.position.x = s * .19; b.position.x = s * .38; q.position.x = s * .17; b.add(q); a.add(p, b); clip.add(a); falz.push([a, b, s]); } tuete.add(clip); }
-{ // all seven in the bag, stacked by packen7.py so that every one stays inside the film
-  const r = rng(29), X = [[-1.65, 2.363, -1.0], [0.055, 1.522, -0.193], [1.65, 1.0, 1.0], [1.65, 2.56, -1.0], [-1.65, 1.405, 1.0], [-0.261, 0.42, 0.917], [-1.59, 0.62, -0.94]].map(a => V(...a));
+{ // six in the bag, stacked as in the first small bag (pack() in tuete.py), marzipan turned by t_pack.py so that it touches nobody; the two marzipans share one place, because a bag holds one of them
+  const r = rng(29), X = [[0.08, 2.43, 0.79], [-0.08, 1.0, -0.79], [1.39, 2.43, -0.79], [-1.39, 2.57, -0.64], [-1.39, 1.0, 0.79], [1.23, 0.4, 0.53], [1.33, 0.6, 0.73]].map(a => V(...a));
   P.forEach((p, i) => { p.pack = X[i]; const f = i > 4 ? .12 : 1; p.q0 = new T.Quaternion().setFromEuler(new T.Euler((.45 + (r() - .5) * .8) * f, i > 4 ? (r() - .5) * .3 : (r() - .5) * 1.5, (r() - .5) * f, 'YXZ')); p.achse = V(r() - .5, r() - .5, r() - .5).normalize(); });
-  [...P].sort((a, b) => b.pack.y - a.pack.y).forEach((p, k) => p.rang = k); }
+  P[5].q0.setFromEuler(new T.Euler(0, LIEGT[5], 0)); P[6].q0.setFromEuler(new T.Euler(0, LIEGT[6], 0));
+  [...P].sort((a, b) => b.pack.y - a.pack.y).forEach((p, k) => p.rang = k); P[5].rang = P[6].rang = Math.min(5, P[5].rang, P[6].rang); P.forEach(p => { if (p.rang > 5) p.rang = 5; }); }
 
 const NAH = [1, .9, 1.06, .87, 1.04, .93, 1];
 
@@ -101,22 +103,24 @@ function zeichne() {
   film.morphTargetInfluences[0] = t < 5 ? st(.40, .62, t) : 1 - st(E + 1.42, E + 1.66, t); clip.visible = fort < .995;
   // pralines
   const vi = clamp(Math.floor(t - T0 - .84), -1, N - 2), blick = P[Math.max(0, vi)].ort.clone(), weite = st(T0 - .5, T0 + .16, t) * (1 - st(F - .14, F + .36, t)); if (vi >= 0) blick.lerp(P[vi + 1].ort, st(start(vi) + .84, start(vi) + 1.2, t));
+  const unterwegs = vi >= 0 && vi < N - 1 ? Math.sin(Math.PI * clamp((t - start(vi) - .84) / .36)) : 0; // between two stops the leaving and the arriving praline are pushed less, so the picture is never empty
   tuete.position.y = quer ? 0 : -8 * weite;
   const linse = (quer ? 8.2 : 9) * Math.max(...ruhe.map(r => r.d)) / (quer ? 13.2 : 20);
   // where each one is on its way out of the bag (or back); then they push each other aside, so that none passes through another
+  P.forEach((p, i) => p.da = i === 5 ? t < start(6) + .3 : i === 6 ? t > start(5) + .5 : true); // the bag opens with the almond one and is refilled with the pistachio one
   const weg = P.map((p, i) => { const s0 = .47 + p.rang * .062, z = F + .44 + (6 - p.rang) * .06, runter = clamp((t - z) / .46), g1 = t < 5 ? st(s0, s0 + .5, t) : 1 - (.4 * runter * runter * (3 - 2 * runter) + .6 * runter ** 1.6);
     p.g1 = g1; const o = p.bahn.getPointAt(clamp(g1)); o.y += Math.sin(t * 2.2 + i * 1.7) * .14 * st(.7, 1, g1); return o; });
-  if (P.some(p => p.g1 > .001 && p.g1 < .999)) for (let k = 0; k < 40; k++) for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) {
+  if (P.some(p => p.g1 > .001 && p.g1 < .999)) for (let k = 0; k < 40; k++) for (let i = 0; i < N; i++) for (let j = 0; j < i; j++) { if (!P[i].da || !P[j].da) continue;
     const soll = Math.min(RAD[i] + RAD[j], P[i].pack.distanceTo(P[j].pack)); v1.subVectors(weg[i], weg[j]); const l = v1.length() || .01; if (l >= soll) continue;
     const a = P[i].g1 > .001 ? 1 : 0, b = P[j].g1 > .001 ? 1 : 0; if (!(a + b)) continue; v1.multiplyScalar((soll - l) / l / (a + b)); weg[i].addScaledVector(v1, a); weg[j].addScaledVector(v1, -b); }
-  P.forEach((p, i) => { const w = ruhe[i], ti = start(i); let o, fokus = 0, oeffnen = 0; p.root.visible = true; p.root.scale.setScalar(1);
+  P.forEach((p, i) => { const w = ruhe[i], ti = start(i); let o, fokus = 0, oeffnen = 0; p.root.visible = p.da; p.root.scale.setScalar(1);
     // out of the bag and up to a fixed place in the group; at the end the same way back
     const g1 = p.g1;
     fokus = st(ti - .02, ti + .22, t) * (1 - st(ti + .82, ti + .98, t)); oeffnen = Math.min(clamp((t - ti - .20) / w.open), 1 - clamp((t - ti - .66) / .24)); p.fokus = fokus;
     p.root.position.copy(weg[i]);
     // the lens: everything further than a praline's width from the point of attention moves outwards
-    if (weite > .001) { v1.subVectors(p.root.position, blick); const z = v1.z; v1.z = 0; const l = v1.length() || 1; p.root.position.addScaledVector(v1, weite * linse * st(.5, 3.2, l) / l); }
-    q1.setFromAxisAngle(p.achse, g1 * Math.PI * 2 + .22 * Math.sin(t * 1.6 + i * 2) * st(.6, 1, g1)); p.root.quaternion.copy(q1).multiply(p.q0);
+    if (weite > .001) { v1.subVectors(p.root.position, blick); const z = v1.z; v1.z = 0; const l = v1.length() || 1; p.root.position.addScaledVector(v1, weite * linse * (i === vi || i === vi + 1 ? 1 - .82 * unterwegs : 1) * st(.5, 3.2, l) / l); }
+    q1.setFromAxisAngle(p.achse, g1 * Math.PI * 2 + .22 * Math.sin(t * 1.6 + i * 2) * st(.6, 1, g1)); p.root.quaternion.copy(q1).multiply(p.q0); if (i > 4) { e1.set(.30, SCHWEBT[i] - LIEGT[i], i > 5 ? .10 : -.08, 'XYZ'); q2.setFromEuler(e1); q3.identity().slerp(q2, st(.55, 1, g1)); p.root.quaternion.premultiply(q3); } // tilted, so the flat sides do not mirror the lamp
     // calm opening: a crack, then both halves drift apart and the front one turns its face to us
     const spalt = st(0, .22, oeffnen), dr = st(.10, 1, oeffnen), s = w.s, G = w.gap * (p.rund ? 1 : .95); e1.set(lerp(.34, p.rund ? .20 : .36, dr), (quer ? -w.s * .19 : 0) + lerp(-1.1, 0, st(ti - .3, ti + .24, t)) + .10 - (t - ti - .5) * .22, 0); q3.setFromEuler(e1).multiply(q1.setFromAxisAngle(ACHSY, Math.PI / 2)); p.root.quaternion.slerp(q3, fokus);
     // in the praline's own frame its cut faces +-z, and the praline itself is turned by a quarter: -z is left, +z is right, -x is nearer

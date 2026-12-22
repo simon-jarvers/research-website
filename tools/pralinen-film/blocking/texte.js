@@ -10,4 +10,4 @@ export const texte = [
 ];
 export const blau = ['#d3e6fa', '#86b4e5'];
 export const anfang = { de: ['Vegane\nHandgemachte\nPralinen', 'Weihnachten 2026'], en: ['Vegan\nHandmade\nPralines', 'Christmas 2026'] };
-export const ende = { de: ['Frohe Weihnachten', 'Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und Marzipan.'], en: ['Merry Christmas', 'Speculoos, mango and passion fruit, coffee, raspberry, nougat and marzipan.'] };
+export const ende = { de: ['Frohe Weihnachten', 'Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und eine der beiden Marzipansorten.'], en: ['Merry Christmas', 'Speculoos, mango and passion fruit, coffee, raspberry, nougat and one of the two marzipans.'] };

@@ -73,12 +73,14 @@ def gebrannt(seed):  # almond in a smooth, mottled amber sugar shell
     return v*np.c_[np.full(len(v),.62),.41*t,.33*t]*d[:,None],f,np.c_[np.array([.30,.085,.012])*(1-m)+np.array([.68,.33,.085])*m,.24+.30*m]
 himb=lambda s:brocken(s,(1,.82,.66),15,.05,.05,.055,off=(.5,.9),kerb=3,step=.022 if s<20 else .042)
 speku=lambda s:brocken(s,(1,.85,.7),12,.09,.09,.10,kerb=3,pw=7,step=.022 if 9<s<30 else .042)
+SCHNITT={'mandel':-.16,'pistazie':-.18}  # the nut sits at 40 %, the cut runs at 60 % of the width, so the nut stays whole and still looks centred
 def piece(name,M,cut=False):
     sd=SEED[name]; kind=KIND.get(name,'kugel'); me=body(kind,sd); bv=BVHTree.FromPolygons([v.co[:] for v in me.vertices],[p.vertices[:] for p in me.polygons]); root=empty(name); H=empty(); V=empty(); H.parent=V.parent=root; random.seed(sd); r=np.random.default_rng(sd)
     if cut:
         spec=FILL[name]
         for s,P in((-1,H),(1,V)):
-            for o in bruch(kind,sd,spec,s,M['choc'],M['bruch'],M[spec['mat']]): o.parent=P
+            for o in bruch(kind,sd,spec,s,M['choc'],M['bruch'],M[spec['mat']],SCHNITT.get(name,0.)): o.parent=P
+        root['ganz']=link(me,M['choc'],root,'ganz').name; root['halb']=[o.name for P in (H,V) for o in P.children]  # uncut body, shown until the praline opens
     else: link(me,M['choc'],H)
     def split(pts,meshes,size=None,sink=.3,flach=False):
         for s,P in((-1,H),(1,V)):
@@ -92,7 +94,8 @@ def piece(name,M,cut=False):
     def single(v,f,mt,loc,rot=(0,0,0),col=None,kern=None):
         # the topping stays whole on the half it was stuck to
         y=0
-        if cut: y=max(-(Matrix.Rotation(rot[2],3,'Z')@Vector(q)).y for q in v[::7])*.8+.06
+        if name in SCHNITT: y=-SCHNITT[name]
+        elif cut: y=max(-(Matrix.Rotation(rot[2],3,'Z')@Vector(q)).y for q in v[::7])*.62+.03
         z0=(bv.ray_cast(Vector((loc[0],.05,4)),Vector((0,0,-1)))[0] or Vector((0,0,top))).z; z1=(bv.ray_cast(Vector((loc[0],y+.05,4)),Vector((0,0,-1)))[0] or Vector((0,0,top))).z
         o=obj('top',v,f,mt,True,col); o.location=(loc[0],loc[1]+y,loc[2]+z1-z0); o.rotation_euler=(rot[0]-y*.8*(kind=='kugel'),rot[1],rot[2]); o.parent=H
     top=(bv.ray_cast(Vector((0,.05,4)),Vector((0,0,-1)))[0] or Vector((0,0,1))).z

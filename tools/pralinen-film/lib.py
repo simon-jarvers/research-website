@@ -97,23 +97,23 @@ def koerper(kind,seed):
     def ring(p):
         x=p[:,:,:1,0];y=p[:,:,:1,1]; th=np.arctan2(y,x); return x,y,th,np.stack([np.cos(th),np.sin(th),th*0],-1)
     def kugel(p):
-        x,y,th,c=ring(p); z=p[...,2]; rho=np.hypot(x,y); R=.68+.035*vn(c*1.7+seed)+.012*vn(c*6+seed)
-        for a,l,w in LAPPEN.get(seed,LAPPEN[1]): d=np.abs((th-a+np.pi)%(2*np.pi)-np.pi); R=R+l*np.exp(-(d/w)**2)
-        h=.026+.010*vn(c*2.5+seed+4)+.36*np.exp(-np.maximum(rho-.44,0)/.115)+.018*np.exp(-((R-.055-rho)/.045)**2)
+        x,y,th,c=ring(p); z=p[...,2]; rho=np.hypot(x,y); R=.49+.020*vn(c*1.7+seed)+.012*vn(c*6+seed)
+        for a,l,w in LAPPEN.get(seed,LAPPEN[1]): d=np.abs((th-a+np.pi)%(2*np.pi)-np.pi); R=R+.30*l*np.exp(-(d/w)**2)  # the pieces float: only a hint of the poured foot
+        h=.026+.010*vn(c*2.5+seed+4)+.30*np.exp(-np.maximum(rho-.36,0)/.085)+.018*np.exp(-((R-.055-rho)/.045)**2)
         sk=smax((z+1-h)*.8,(rho-R)*.85,.030); q=np.sqrt(x*x+y*y+z*z); return np.maximum(smin(q-1-.007*vn(p*1.6+seed),sk,.07),-1-z)
     def eckig(p):
         x,y,th,c=ring(p); z=p[...,2]; box=lambda q,h,r:np.sqrt(sum(np.maximum(np.abs(a)-b+r,0)**2 for a,b in zip(q,h)))+np.minimum(np.maximum.reduce([np.broadcast_to(np.abs(a)-b+r,z.shape) for a,b in zip(q,h)]),0)-r
         if kind=='raute': zb=-.34; X,Y,Z=raute(p); b=box((X,Y,Z),RA,.10); d2=np.maximum(np.abs(X[:,:,:1])-RA[0],np.abs(Y[:,:,:1])-RA[1])
         else: zb=-.55; k=1+.12*(z+.5); q=p*np.array([1,1,.6]); b=box((x*k*(1+.05*y)+.045*vn(q*1.1+4)+.018*vn(q*2.8+9)+.05*z,y*k*(1-.05*x)+.045*vn(q*1.2+14)+.018*vn(q*3+22),z-.05*np.cos(x*1.5)*np.cos(y*1.5)+(.035*vn(q*1.2+31)+.030*x-.02*y)*np.clip(z+.55,0,1)),(.93,.88,.53),.17); d2=np.maximum(np.abs(x)-.95,np.abs(y)-.92)
-        R=.055+.05*vn(c*2.2+seed)+.05*np.maximum(vn(c*4+seed+2),0); h=.022+.17*np.exp(-np.maximum(d2+.05,0)/.045); sk=smax((z-zb-h)*.8,(d2-R)*.85,.025); return np.maximum(smin(b-.010*vn(p*2+seed),sk,.05),zb-z)
+        R=-.032+.014*vn(c*2.2+seed)+.018*np.maximum(vn(c*4+seed+2),0); h=.022+.17*np.exp(-np.maximum(d2+.05,0)/.045); sk=smax((z-zb-h)*.8,(d2-R)*.85,.025); return np.maximum(smin(b-.010*vn(p*2+seed),sk,.05),zb-z)
     return kugel if kind=='kugel' else eckig
 BOX={'kugel':((-1.32,-1.32,-1.05),(1.32,1.32,1.08)),'raute':((-1.85,-1.12,-.40),(1.85,1.12,.46)),'quader':((-1.2,-1.2,-.61),(1.2,1.2,.68))}
 def body(kind,seed): o=iso(koerper(kind,seed),*BOX[kind],.0155,smooth=2); me=o.data; bpy.data.objects.remove(o); return me
-def bruch(kind,seed,fill,s,mc,mb,mf):
+def bruch(kind,seed,fill,s,mc,mb,mf,ab=0.):
     """one broken half. s=-1 keeps y>0 and shows its inside towards -y. Shell and filling are separate volumes"""
-    B=koerper(kind,seed); lo,hi=map(list,BOX[kind]); hi[1 if s<0 else 1]=hi[1] if s<0 else .34; lo[1]=-.34 if s<0 else lo[1]; lo[2]-=.34; rund=kind=='kugel'; q2=lambda p:np.stack([p[...,0],p[...,2],p[...,0]*0],-1)
-    F=lambda q:.045*vn(q*1.4+seed)+.040*fbm(q*2.6,4,seed+1,.55)+.010*fbm(q*13,2,seed+2)
-    Fs=lambda q:.045*vn(q*1.4+seed)+.022*fbm(q*2.2,2,seed+1)
+    B=koerper(kind,seed); lo,hi=map(list,BOX[kind]); hi[1]=hi[1] if s<0 else .34+ab; lo[1]=-.34+ab if s<0 else lo[1]; lo[2]-=.34; rund=kind=='kugel'; q2=lambda p:np.stack([p[...,0],p[...,2],p[...,0]*0],-1)
+    F=lambda q:ab+.045*vn(q*1.4+seed)+.040*fbm(q*2.6,4,seed+1,.55)+.010*fbm(q*13,2,seed+2)
+    Fs=lambda q:ab+.045*vn(q*1.4+seed)+.022*fbm(q*2.2,2,seed+1)
     def C(p):
         x,y,z=p[...,0],p[...,1],p[...,2]
         if rund: n=np.sqrt(x*x+y*y+z*z); return smax(n-(1-.145*(1+.30*vn(p*1.9+seed+7))),-.80+.03*vn(p*2+seed)-z,.10)
