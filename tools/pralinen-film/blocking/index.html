@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><title>Pralinen: Blocking</title>
-<meta name="claude:search" content="Low-res blocking scene for a praline scroll film. Scroll or press play to watch pralines rise out of a gift bag, then meet seven of them one at a time as each opens and closes, in three switchable versions, until they drop back into the bag. Sliders set camera distance, arc, text size and timing per scene, and the settings can be copied. Previz, animatic, camera layout tool.">
+<meta name="claude:search" content="Low-res blocking scene for a praline scroll film. Scroll or press play to watch pralines rise out of a gift bag, then meet seven of them one at a time as each opens and closes, until they drop back into the bag. Sliders set camera distance, arc, text size and timing per scene, and the settings can be copied. Previz, animatic, camera layout tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="modulepreload" href="three.module.min.js">
 <style>
 @font-face{font-family:"Hanken Grotesk";src:url(hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
@@ -9,7 +9,7 @@ body{margin:0;color:var(--ink);background:#86b4e5;font:500 15px/1.4 "Hanken Grot
 #film{position:relative}#buehne{position:sticky;top:0;height:100vh;height:100dvh;overflow:clip}
 #buehne>canvas,#worte{position:absolute;inset:0;width:100%;height:100%}#worte{pointer-events:none}
 .wort{position:absolute;left:50%;top:50%;transform-origin:0 0;display:grid;gap:16px;visibility:hidden}
-.wort h1,.wort h2,.wort p{margin:0}.wort h1,.wort h2{font-size:62px;font-weight:750;letter-spacing:-.035em;line-height:.96;text-wrap:balance}.wort p{font-size:20px;line-height:1.4;text-wrap:pretty}.wort h1~p{line-height:1.05}.wort .klein{font-size:17px}
+.wort h1,.wort h2,.wort p{margin:0}.wort h1,.wort h2{font-size:62px;font-weight:750;letter-spacing:-.035em;line-height:.96;text-wrap:balance}.wort p{font-size:20px;line-height:1.4;text-wrap:pretty}.wort h1{white-space:pre-line}.wort h1~p{line-height:1.05}.wort .klein{font-size:17px}
 #warte{position:absolute;inset:0;display:grid;place-items:center;font-weight:700}.da #warte{display:none}
 #leiste{position:absolute;left:12px;right:12px;bottom:12px;background:#fff;border-radius:14px;padding:8px 10px;display:grid;gap:4px}
 #leiste>div{display:flex;gap:8px;align-items:center}#marken{overflow-x:auto;scrollbar-width:none}
@@ -30,7 +30,7 @@ button,select{font:inherit;font-weight:650;color:var(--ink);background:#efe9e6;b
 <label for="r-scroll"><span>Scroll length, whole film</span><output id="o-scroll"></output><input type="range" id="r-scroll" min="1" max="3.5" step=".1"></label>
 <div class="paar"><button type="button" id="kopie">Copy settings</button><button type="button" id="zurueck">Reset</button></div><textarea id="text" aria-label="Settings" readonly hidden></textarea>
 </section>
-<div id="leiste" lang="en"><div id="marken"></div><div><button type="button" id="spiel">Play</button><input type="range" id="zeit" min="0" step=".005" value="0" aria-label="Position in the film"><select id="gruppe" aria-label="Version"><option value="kreuz">Two crossing streams</option><option value="weit">Fixed group, camera moves</option><option value="nah">Fixed group, others blurred</option></select><button type="button" id="sprache"></button><button type="button" id="auf" aria-expanded="true" aria-controls="pult">Controls</button></div></div>
+<div id="leiste" lang="en"><div id="marken"></div><div><button type="button" id="spiel">Play</button><input type="range" id="zeit" min="0" step=".005" value="0" aria-label="Position in the film"><button type="button" id="sprache"></button><button type="button" id="auf" aria-expanded="true" aria-controls="pult">Controls</button></div></div>
 </div></main>
 <script type="module">import('./regie.js').catch(e=>{console.error(e);document.getElementById('warte').textContent='The scene could not start: '+e.message})</script>
 </body></html>

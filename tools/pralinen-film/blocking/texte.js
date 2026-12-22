@@ -9,5 +9,5 @@ export const texte = [
   { id: 'pistazien-marzipan', flut: ['#d5e3a8', '#b5cb78'], fuellung: '#94ad3c', sprenkel: '#56741a', de: ['Marzipan mit Pistazie', 'Pistazienmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer halben Pistazie.', 'In deiner Tüte ist eine der beiden Marzipansorten.'], en: ['Marzipan with pistachio', 'Pistachio marzipan, coated in dark chocolate, topped with half a pistachio.', 'Your bag holds one of the two marzipan varieties.'] },
 ];
 export const blau = ['#d3e6fa', '#86b4e5'];
-export const anfang = { de: ['Handgemachte Pralinen', 'Weihnachten 2026', 'Vegan'], en: ['Handmade pralines', 'Christmas 2026', 'Vegan'] };
+export const anfang = { de: ['Vegane\nHandgemachte\nPralinen', 'Weihnachten 2026'], en: ['Vegan\nHandmade\nPralines', 'Christmas 2026'] };
 export const ende = { de: ['Frohe Weihnachten', 'Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und Marzipan.'], en: ['Merry Christmas', 'Speculoos, mango and passion fruit, coffee, raspberry, nougat and marzipan.'] };
