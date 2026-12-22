@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Pralinen: Scrollfilm</title>
+<meta name="claude:search" content="Eine Scrollseite für handgemachte vegane Pralinen. Beim Scrollen öffnet sich eine Tüte, jede Praline bricht auf und ihre Zutaten fliegen durch den Raum, am Ende fällt alles zurück in die Tüte. Farbige Vollbildszenen, Produktseite, Scroll-Animation.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Hanken Grotesk";src:url(hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#24110a;--r:clamp(20px,5.5vw,96px);color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);background:#94bfea;font:500 clamp(17px,.5vw + 12px,21px)/1.42 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1,h2{font-weight:750;letter-spacing:-.035em;line-height:.96;text-wrap:balance}
+h1{font-size:clamp(44px,6.6vw,112px)}h2{font-size:clamp(44px,5.6vw,96px)}p{text-wrap:pretty}
+#film{position:relative}
+#buehne{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wort{position:absolute;left:var(--r);top:0;bottom:0;width:min(31vw,30em);display:grid;align-content:center;gap:20px;opacity:0;visibility:hidden;transform-origin:0 50%;will-change:transform,opacity}
+.wort.weit{width:min(40vw,40em)}.klein{font-size:.85em}
+button{font:inherit;font-weight:700;color:#fff;background:var(--ink);border:0;border-radius:99px;min-height:48px;padding:0 26px;justify-self:start;cursor:pointer}
+#punkte{position:absolute;right:max(6px,calc(var(--r)/4));top:50%;transform:translateY(-50%);display:grid}
+#punkte a{width:28px;height:28px;display:grid;place-items:center}#punkte a::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ink);opacity:.35;transition:opacity .3s,scale .3s}#punkte a[aria-current]::before{opacity:1;scale:1.5}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}button:focus-visible{border-radius:99px}
+@media(max-aspect-ratio:4/5){.wort,.wort.weit{width:auto;right:calc(var(--r) + 14px);top:auto;bottom:max(5svh,28px);align-content:end;gap:12px;transform-origin:0 100%}#start{bottom:auto;top:9svh}#punkte{right:0}}
+@media(max-aspect-ratio:4/5) and (max-height:700px){h2{font-size:38px}.wort{font-size:16px}}
+</style></head><body>
+<main id="film"><div id="buehne"><canvas id="bild" aria-hidden="true"></canvas>
+<div class="wort weit" id="start"><h1>Handgemachte Pralinen</h1><p>Weihnachten 2026<br>Vegan</p></div>
+<div class="wort" id="t0"><h2>Spekulatius</h2><p>Spekulatiusfüllung mit Orangenabrieb und echter Vanille, ummantelt mit Zartbitterschokolade, dekoriert mit Spekulatiusbröseln.</p></div>
+<div class="wort" id="t1"><h2>Maracuja</h2><p>Maracujafüllung, ummantelt mit Zartbitterschokolade, dekoriert mit goldenen Zuckerkristallen.</p></div>
+<div class="wort" id="t2"><h2>Kaffee</h2><p>Kaffeefüllung, ummantelt mit Zartbitterschokolade, bestäubt mit Kakaopulver.</p></div>
+<div class="wort" id="t3"><h2>Himbeere</h2><p>Himbeerfüllung, ummantelt mit Zartbitterschokolade, dekoriert mit gefriergetrockneter Himbeere.</p></div>
+<div class="wort" id="t4"><h2>Nougat</h2><p>Haselnussnougat, ummantelt mit Zartbitterschokolade, dekoriert mit Krokant.</p></div>
+<div class="wort" id="t5"><h2>Marzipan mit Mandel</h2><p>Mandelmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer gebrannten Mandel.</p><p class="klein">In deiner Tüte ist eine der beiden Marzipansorten.</p></div>
+<div class="wort" id="t6"><h2>Marzipan mit Pistazie</h2><p>Pistazienmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer halben Pistazie.</p><p class="klein">In deiner Tüte ist eine der beiden Marzipansorten.</p></div>
+<div class="wort weit" id="ende"><h2>Frohe Weihnachten</h2><p>Spekulatius, Maracuja, Kaffee, Himbeere, Nougat und Marzipan.</p><button type="button" id="nochmal">Noch einmal</button></div>
+<nav id="punkte" aria-label="Sorten"></nav>
+</div></main>
+<script>{
+// Each scene is 42 pre-rendered frames in 7 transparent sheets (3x2). Scenes overlap: while one flies past the lens, the next arrives from the distance.
+const N=42,JE=6,LANG=2.6,VERSATZ=.8,BLAU=['#d3e6fa','#86b4e5'];
+const S=[['tuete',BLAU,'start'],['lebkuchen',['#fa9d66','#e8703a'],'t0'],['maracuja',['#ffd766','#fbb91c'],'t1'],['kaffee',['#e6c2a2','#cfa07a'],'t2'],['himbeer',['#fb93a6','#ec5c7a'],'t3'],['nougat',['#fbdcb8','#efbd87'],'t4'],['mandel',['#fcdcdf','#f2b0b8'],'t5'],['pistazie',['#d5e3a8','#b5cb78'],'t6'],['tuete',BLAU,'ende']];
+const $=i=>document.getElementById(i),film=$('film'),cv=$('bild'),cx=cv.getContext('2d',{alpha:false}),ruhig=matchMedia('(prefers-reduced-motion:reduce)').matches,GESAMT=(S.length-1)*VERSATZ+1;
+const klemm=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),weich=(a,b,x)=>(x=klemm((x-a)/(b-a)),x*x*(3-2*x));
+let W=0,H=0,satz='q',ziel=0,ist=-1,laeuft=0,alt='';
+film.style.height=(GESAMT*LANG+1)*100+'vh';
+// --- sheets: bytes are kept once loaded, only the ones near the playhead stay decoded
+const bytes=new Map(),offen=new Map(),gesperrt=new Set();
+const pfad=(n,b)=>`f/${satz}_${n}_${b}.webp`;
+async function dekodiere(p){if(offen.has(p)||gesperrt.has(p)||!bytes.has(p))return;gesperrt.add(p);try{const im=await createImageBitmap(bytes.get(p));offen.set(p,im);wecke(true)}catch{}gesperrt.delete(p)}
+function reihe(){const m=klemm(Math.round(ist/VERSATZ-.3),0,S.length-1),o=[];for(let k=0;k<S.length*2;k++){const i=m+(k%2?-(k+1)/2:k/2);if(S[i])for(let b=0;b<N/JE;b++)o.push(pfad(S[i][0],b))}return[...new Set(o)].filter(p=>!bytes.has(p)&&!holt.has(p))}
+const holt=new Set();
+async function lade(){for(;;){const p=reihe()[0];if(!p)return;holt.add(p);try{const r=await fetch(p);if(r.ok){bytes.set(p,await r.blob());wecke(true)}else await new Promise(f=>setTimeout(f,3000))}catch{await new Promise(f=>setTimeout(f,2000))}holt.delete(p)}}
+// --- drawing
+function bildVon(i,f){const n=S[i][0];f=klemm(Math.round(f),0,N-1);for(let d=0;d<N;d++)for(const g of d?[f-d,f+d]:[f]){if(g<0||g>=N)continue;const im=offen.get(pfad(n,Math.floor(g/JE)));if(im)return[im,g%JE]}}
+function lege([im,k],a=1){const w=im.width/3,h=im.height/2,s=Math.max(W/w,H/h),fx=satz=='q'?.645:.5,ax=satz=='q'&&W/H<1.5?.6:fx;const x=klemm(W*ax-w*s*fx,W-w*s,0),y=klemm(H*.5-h*s*.5,H-h*s,0);cx.globalAlpha=a;cx.drawImage(im,k%3*w+.5,(k/3|0)*h+.5,w-1,h-1,x,y,w*s,h*s);cx.globalAlpha=1}
+const mitte=()=>satz=='q'?[W*(W/H<1.5?.6:.645),H*.5]:[W*.5,H*.42];
+function grund([a,b]){const[x,y]=mitte(),g=cx.createRadialGradient(x,y,0,x,y,Math.hypot(W,H)*.62);g.addColorStop(0,a);g.addColorStop(1,b);return g}
+const uVon=i=>(ist-i*VERSATZ);
+function zeichne(){
+  const da=S.map((_,i)=>i).filter(i=>uVon(i)>-.001&&uVon(i)<1.001||i==S.length-1&&uVon(i)>1),letzte=S.length-1;
+  let farbe=0;for(let i=1;i<S.length;i++)if(uVon(i)>=.44)farbe=i;
+  cx.fillStyle=grund(S[farbe][1]);cx.fillRect(0,0,W,H);
+  const flut=S.findIndex((_,i)=>i&&uVon(i)>(i==letzte?.0:.292)&&uVon(i)<.44);
+  if(flut>0){const von=flut==letzte?.0:.292,t=klemm((uVon(flut)-von)/(.44-von)),[x,y]=mitte(),R=Math.hypot(Math.max(x,W-x),Math.max(y,H-y))*1.05;cx.save();cx.beginPath();cx.arc(x,y,R*(1-(1-t)**2.2),0,7);cx.clip();cx.fillStyle=grund(S[flut][1]);cx.fillRect(0,0,W,H);cx.restore()}
+  const brauche=new Set();
+  for(const i of da.reverse()){let u=klemm(uVon(i));if(ruhig)u=i==0||i==letzte?0:.66;if(i==letzte&&!ruhig)u=1-u;const f=u*(N-1);
+    for(let b=Math.floor(f/JE)-1;b<=Math.floor(f/JE)+1;b++)if(b>=0&&b<N/JE)brauche.add(pfad(S[i][0],b));
+    const A=bildVon(i,Math.floor(f)),z=f%1;if(i&&i<letzte&&u>.52&&u<.8){if(A)lege(A);const B=bildVon(i,Math.ceil(f));if(B&&z>.02)lege(B,z)}else{const C=bildVon(i,f);if(C)lege(C)}}
+  const n=da.length?Math.max(...da)+1:0;if(S[n]){brauche.add(pfad(S[n][0],n==letzte?N/JE-1:0));brauche.add(pfad(S[n][0],n==letzte?N/JE-2:1))}
+  for(const p of brauche)dekodiere(p);if(offen.size>brauche.size+3)for(const[p,im]of offen)if(!brauche.has(p)){im.close();offen.delete(p);if(offen.size<=brauche.size+3)break}
+  // words
+  S.forEach(([, ,id],i)=>{const u=uVon(i),e=$(id);let rein=weich(.41,.52,u),raus=weich(.80,.87,u);if(!i){rein=1;raus=weich(.10,.24,u)}if(i==letzte){rein=weich(.72,.9,u);raus=0}const o=rein*(1-raus);e.style.opacity=o;e.style.visibility=o<.01?'hidden':'visible';if(!ruhig)e.style.transform=`scale(${(.9+.1*rein+.5*raus).toFixed(4)})`});
+  const jetzt=klemm(S.findLastIndex((_,i)=>uVon(i)>=(i?.36:-1)),0,letzte)+'';if(jetzt!=alt){alt=jetzt;[...$('punkte').children].forEach((a,i)=>i==jetzt?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'))}
+}
+function takt(){const d=ziel-ist;ist=Math.abs(d)<.0004||ruhig?ziel:ist+d*.16;zeichne();if(ist!==ziel)requestAnimationFrame(takt);else laeuft=0}
+function wecke(neu){if(!laeuft&&(neu||ist!==ziel)){laeuft=1;requestAnimationFrame(takt)}}
+const strecke=()=>film.offsetHeight-$('buehne').offsetHeight;
+function lies(){ziel=klemm(-film.getBoundingClientRect().top/strecke())*GESAMT;if(ist<0)ist=ziel;wecke()}
+function masse(){const b=$('buehne'),d=Math.min(devicePixelRatio||1,2);W=Math.round(b.clientWidth*d);H=Math.round(b.clientHeight*d);cv.width=W;cv.height=H;const s=W/H<=.8?'h':'q';if(s!=satz){satz=s;for(const im of offen.values())im.close();offen.clear()}lies();wecke(true)}
+const hin=(i,art)=>{const u=i==0?0:i==S.length-1?1:.66;scrollTo({top:film.offsetTop+strecke()*(i*VERSATZ+u)/GESAMT,behavior:art||'auto'})};
+$('punkte').innerHTML=S.map(([, ,id])=>`<a href="#${id}" aria-label="${document.querySelector('#'+id+' :is(h1,h2)').textContent}"></a>`).join('');
+$('punkte').addEventListener('click',e=>{const a=e.target.closest('a');if(a){e.preventDefault();hin([...a.parentNode.children].indexOf(a))}});
+$('nochmal').addEventListener('click',()=>hin(0,ruhig?'auto':'smooth'));
+addEventListener('scroll',lies,{passive:true});addEventListener('resize',masse);
+masse();for(let k=0;k<4;k++)lade();
+self.film={hin,stand:()=>({ist,ziel,bytes:bytes.size,offen:offen.size})};
+}</script></body></html>

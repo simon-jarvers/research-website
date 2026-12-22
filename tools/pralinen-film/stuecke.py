@@ -72,7 +72,7 @@ def gebrannt(seed):  # almond in a smooth, mottled amber sugar shell
     v,f=ico(6); t=1-.20*v[:,0]; w,i=worley(v*4.5,seed); d=1+.055*fbm(v*1.8+seed,3)+.030*(1-w)*(.3+i)+.010*fbm(v*11,3,seed); m=np.clip(.45+.55*fbm(v*5,5,seed,.65)+.25*fbm(v*1.5,2,seed+3),0,1)[:,None]
     return v*np.c_[np.full(len(v),.62),.41*t,.33*t]*d[:,None],f,np.c_[np.array([.30,.085,.012])*(1-m)+np.array([.68,.33,.085])*m,.24+.30*m]
 himb=lambda s:brocken(s,(1,.82,.66),15,.05,.05,.055,off=(.5,.9),kerb=3,step=.022 if s<20 else .042)
-speku=lambda s:brocken(s,(1,.85,.7),12,.09,.09,.10,kerb=3,pw=7,step=.022 if s>9 else .042)
+speku=lambda s:brocken(s,(1,.85,.7),12,.09,.09,.10,kerb=3,pw=7,step=.022 if 9<s<30 else .042)
 def piece(name,M,cut=False):
     sd=SEED[name]; kind=KIND.get(name,'kugel'); me=body(kind,sd); bv=BVHTree.FromPolygons([v.co[:] for v in me.vertices],[p.vertices[:] for p in me.polygons]); root=empty(name); H=empty(); V=empty(); H.parent=V.parent=root; random.seed(sd); r=np.random.default_rng(sd)
     if cut:

@@ -69,35 +69,52 @@ def bohne(Z,s=1):  # flat side with the S-shaped centre cut, chaff left in it, w
         return d+.0030*fbm(np.stack([x*5,y*12,z*12],-1)+s,3,s)+.006*vn(p*3.5+s)
     def col(v): g=np.abs(v[:,1]-linie(v[:,0])-.012); ch=(sm(.030,.010,g)*(v[:,2]>-.02)*np.clip(.45+.9*fbm(v*np.array([9,25,9]),3,s),0,1))[:,None]; t=np.clip(.5+.7*fbm(v*np.array([5,12,12])+s,4,s),0,1)[:,None]; return np.c_[(np.array([.062,.0235,.0125])*(1-t)+np.array([.125,.052,.028])*t)*(1-ch)+np.array([.56,.31,.10])*ch,.52+.12*t]
     return gr(iso(f,(-.47,-.36,-.29),(.47,.36,.20),.0088,Z['bohne'],col=col,smooth=2))
-def spritzer(Z,s=1):  # a flung ribbon of coffee: thin twisting sheet, thicker rims, torn ends, loose drops. s picks the path
+def spritzer(Z,s=1,lauf=None,step=.0118):
+    """A flung ribbon of coffee: thin twisting sheet, thicker rims, torn ends, loose drops. s picks the path.
+    lauf=(t,alt,quelle) makes it liquid: t 0..1 is the jet leaving quelle, its tip first; alt 0..1 is what follows: it ripples, necks, tears and falls."""
     from scipy.spatial import cKDTree
     from scipy.interpolate import CubicSpline
     r=np.random.default_rng(s*11+2)
     K={1:[(-1.45,.30),(-1.12,-.02),(-.72,.02),(-.38,.20),(-.02,-.16),(.34,-.26),(.72,.10),(1.10,.02),(1.45,.20)],2:[(-1.30,-.42),(-1.12,.02),(-.72,.14),(-.30,-.10),(.10,-.40),(.62,-.44),(1.02,-.12),(1.22,.42)],3:[(-1.18,-1.75),(-.80,-1.25),(-.52,-.70),(-.10,-.32),(.02,.22),(.34,.68),(.78,1.05),(1.10,1.62)]}[s]
     W={1:[.05,.20,.13,.10,.17,.12,.09,.13,.04],2:[.05,.12,.16,.13,.19,.21,.15,.05],3:[.10,.24,.17,.25,.15,.27,.20,.10]}[s]
-    tk=np.linspace(0,1,len(K)); xz=CubicSpline(tk,np.array(K)); wf=CubicSpline(tk,np.array(W)); n=700; t=np.linspace(0,1,n); q=xz(t); P=np.c_[q[:,0],.16*np.sin(t*7+s),q[:,1]]; T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]; N0=np.cross(T,[0,1.,0]); N0/=np.linalg.norm(N0,axis=1)[:,None]; B0=np.cross(T,N0)
-    ph=.75*np.sin(t*(8.5+s)+s*1.7)+.35*np.sin(t*19+s); Wd=N0*np.cos(ph)[:,None]+B0*np.sin(ph)[:,None]; Nn=np.cross(T,Wd); w=np.maximum(wf(t),.03)*(1+.16*np.sin(t*31+s)+.10*np.sin(t*53)); w*=np.clip(np.minimum(t/.05,(1-t)/.05),.12,1)**.6
-    tr=cKDTree(P); G=[]  # blobs: (centre, radius)
-    def faden(p0,d,L,e0,bend,tropf=True):
-        p=np.array(p0,float); d=d/np.linalg.norm(d); m=int(max(6,L/.022))
+    tk=np.linspace(0,1,len(K)); xz=CubicSpline(tk,np.array(K)); wf=CubicSpline(tk,np.array(W)); n=700; t=np.linspace(0,1,n); q=xz(t); PE=np.c_[q[:,0],.16*np.sin(t*7+s),q[:,1]]; zeit,alt,O=lauf or (1.,0.,(0,0,0)); fern=np.abs(t-{1:1.,2:0.,3:.52}[s]); fern/=fern.max()
+    def lage(zeit,alt):
+        a=1-(1-np.clip((zeit-.30*(1-fern))/.70,0,1))**2.6; P=np.array(O)*(1-a)[:,None]+PE*a[:,None]; TE=np.gradient(PE,axis=0); TE/=np.linalg.norm(TE,axis=1)[:,None]; NE=np.cross(TE,[0,1.,0])
+        P=P+NE*((.10*np.sin(t*11-7*alt+s)-.10*np.sin(t*11+s))*np.sqrt(alt))[:,None]+TE*(.22*alt*(t-.5)*2)[:,None]; P[:,2]-=.34*alt**2*(1+.5*np.sin(t*9+s)); return P,a
+    P,a=lage(zeit,alt); P2,_=lage(min(1.2,zeit+.0716),alt+.055); T=np.gradient(P,axis=0)+2e-2*np.gradient(PE,axis=0); T/=np.linalg.norm(T,axis=1)[:,None]+1e-9; N0=np.cross(T,[0,1.,0]); N0/=np.linalg.norm(N0,axis=1)[:,None]+1e-9; B0=np.cross(T,N0)
+    ph=.75*np.sin(t*(8.5+s)+s*1.7-1.6*alt)+.35*np.sin(t*19+s-3*alt); Wd=N0*np.cos(ph)[:,None]+B0*np.sin(ph)[:,None]; Nn=np.cross(T,Wd); dehn=np.linalg.norm(np.gradient(P,axis=0),axis=1)/np.linalg.norm(np.gradient(PE,axis=0),axis=1); hals=1-1.15*alt**1.4*(.5+.5*np.sin(t*23+s*2))
+    w=np.maximum(wf(t),.03)*(1+.16*np.sin(t*31+s-6*alt)+.10*np.sin(t*53-9*alt)); w*=np.clip(np.minimum(t/.05,(1-t)/.05),.12,1)**.6*np.clip(1/np.maximum(dehn,.3),.35,1.0)**.6*(.35+.65*a)*np.clip(hals,.08,1); mb=np.clip(hals/.22,0,1)  # mb: where the neck gives way the sheet is gone
+    tr=cKDTree(P); G=[]
+    def faden(i,p0,d,L0,e0,bend,tropf=True):
+        L=L0*(.25+.75*a[i])*(1+.5*alt); p=np.array(p0,float); d=d/np.linalg.norm(d); m=int(max(6,L0/.022)); ab=alt>.35  # later the thread lets its drop go
         for k in range(m):
-            u=k/(m-1); G.append((p.copy(),e0*(1-u)**.8+.008+.010*math.exp(-((u-1)/.10)**2)*r.uniform(.8,2.0))); d=d+bend/m+np.array([0,0,-.25/m]); d/=np.linalg.norm(d); p=p+d*L/m
-        if tropf: 
-            for g in range(r.integers(1,4)): p=p+d*r.uniform(.05,.12)+r.normal(0,.012,3); G.append((p.copy(),r.uniform(.009,.026)))
+            u=k/(m-1); e=(e0*(1-u)**.8*(1-.7*alt)+.008*(1-alt)+.010*math.exp(-((u-1)/.10)**2)*r.uniform(.8,2.0))*(.4+.6*a[i])
+            if not (ab and .55<u<.93): G.append((p.copy(),e))
+            d=d+bend/m+np.array([0,0,-(.25+.9*alt)/m]); d/=np.linalg.norm(d); p=p+d*L/m
+        for g in range(3):
+            h,f_,z1,z2=r.uniform(.05,.12),r.normal(0,.012,3),r.uniform(.009,.026),r.random(); p=p+d*h*(1+1.4*alt)*a[i]+f_
+            if tropf and (g==0 or z2<.5): G.append((p-np.array([0,0,.30*alt**2]),z1*(.4+.6*a[i])))
     for e,sg in((0,-1),(n-1,1)):
-        for k in range(5): a=(k-2)*.30+r.uniform(-.12,.12); faden(P[e]+Wd[e]*(k-2)*.022-T[e]*sg*.05,T[e]*sg+Wd[e]*a+B0[e]*r.uniform(-.2,.2),r.uniform(.10,.36),.030,r.normal(0,.35,3))
-    for k in range(17): i=int(r.uniform(.06,.94)*n); sd=r.choice([-1,1]); faden(P[i]+Wd[i]*sd*w[i]*.92,Wd[i]*sd+T[i]*r.uniform(-.2,1.2),r.uniform(.03,.17),.026,r.normal(0,.4,3),r.random()<.5)
-    for k in range(46): i=r.integers(n); G.append((P[i]+Wd[i]*r.choice([-1,1])*(w[i]+abs(r.normal(.06,.13)))+r.normal(0,.05,3),.007+.026*r.random()**2.6))
-    lo=P.min(0)-.55; hi=P.max(0)+.55
+        for k in range(5): an=(k-2)*.30+r.uniform(-.12,.12); faden(e,P[e]+Wd[e]*(k-2)*.022-T[e]*sg*.05,T[e]*sg+Wd[e]*an+B0[e]*r.uniform(-.2,.2),r.uniform(.10,.36),.030,r.normal(0,.35,3))
+    for k in range(17): i=int(r.uniform(.06,.94)*n); sd=r.choice([-1,1]); faden(i,P[i]+Wd[i]*sd*w[i]*.92,Wd[i]*sd+T[i]*r.uniform(-.2,1.2),r.uniform(.03,.17),.026,r.normal(0,.4,3),r.random()<.5)
+    for k in range(46):
+        i=r.integers(n); sd=r.choice([-1,1]); ab=abs(r.normal(.06,.13)); ne=r.normal(0,.05,3); gr_=.007+.026*r.random()**2.6; G.append((P[i]+Wd[i]*sd*(w[i]+ab*a[i]*(1+1.5*alt))+ne*a[i]*(1+2*alt)-np.array([0,0,.35*alt**2]),gr_*(.4+.6*a[i])))
+    for i in range(12,n-12,9): # the torn sheet gathers into beads
+        z1,z2=r.uniform(.5,1.2),r.normal(0,.05,3)
+        if mb[i]<1: G.append((P[i]+z2*alt,.030*z1*(1-mb[i])))
+    al=np.array([g for g,_ in G]); lo=np.minimum(P.min(0)-.32,al.min(0)-.05); hi=np.maximum(P.max(0)+.32,al.max(0)+.05)
     def f(p):
-        sh=p.shape[:-1]; F=p.reshape(-1,3); D,i=tr.query(F,distance_upper_bound=.42,workers=1); d=np.full(len(F),.3); ok=np.isfinite(D); i=i[ok]; E=F[ok]-P[i]; b=(E*Wd[i]).sum(1); a=(E*T[i]).sum(1); c=(E*Nn[i]).sum(1); wi=w[i]; v=b/wi
-        c=c+.030*np.sin(v*2.6+t[i]*26+s)+.012*np.sin(v*6-t[i]*47); th=.017+.030*np.exp(-((np.abs(b)-wi+.020)/.030)**2)+.0075*np.sin(v*8.5+3*np.sin(t[i]*17+s))+.010*np.exp(-(((v-.55*np.sin(t[i]*11))/.16)**2)); th=np.maximum(th,.010)
-        e=np.maximum(np.abs(b)-wi+.02,0); d[ok]=np.sqrt(e*e+c*c+np.maximum(np.abs(a)-.01,0)**2)-th; d=d.reshape(sh); ax=[p[:,0,0,0],p[0,:,0,1],p[0,0,:,2]]
+        sh=p.shape[:-1]; F=p.reshape(-1,3); D,i=tr.query(F,distance_upper_bound=.36,workers=1); d=np.full(len(F),.3); ok=np.isfinite(D); i=i[ok]; E=F[ok]-P[i]; b=(E*Wd[i]).sum(1); la=(E*T[i]).sum(1); c=(E*Nn[i]).sum(1); wi=w[i]; v=b/wi
+        c=c+(.030*np.sin(v*2.6+t[i]*26+s-5*alt)+.012*np.sin(v*6-t[i]*47+8*alt))*np.minimum(1,wi/.10); th=.017+.030*np.exp(-((np.abs(b)-wi+.020)/.030)**2)+.0075*np.sin(v*8.5+3*np.sin(t[i]*17+s))+.010*np.exp(-(((v-.55*np.sin(t[i]*11))/.16)**2)); th=np.maximum(th,.010)*(1-.25*alt)
+        e=np.maximum(np.abs(b)-wi+.02,0); d[ok]=np.sqrt(e*e+c*c+np.maximum(np.abs(la)-.01,0)**2)-th*mb[i]+.05*(1-mb[i]); d=d.reshape(sh); ax=[p[:,0,0,0],p[0,:,0,1],p[0,0,:,2]]
         for g,k in G:
             sl=tuple(slice(np.searchsorted(ax[j],g[j]-k-.07),np.searchsorted(ax[j],g[j]+k+.07)) for j in range(3)); L=p[sl]
             if L.size: d[sl]=smin(d[sl],np.linalg.norm(L-g,axis=-1)-k,.020)
         return d
-    return gr(iso(f,tuple(lo),tuple(hi),.0118,Z['kaffee'],smooth=3))
+    o=iso(f,tuple(lo),tuple(hi),step,Z['kaffee'],smooth=3)
+    if lauf: # the shape changes every frame, so the blur needs the speed of each point
+        v=np.array([x.co[:] for x in o.data.vertices]); _,i=tr.query(v); at=o.data.attributes.new('velocity','FLOAT_VECTOR','POINT'); at.data.foreach_set('vector',((P2-P)[i]*24).astype(np.float32).ravel())
+    return gr(o)
 def passionsfrucht(Z,s=1):  # whole fruit: leathery, slightly dented, pale speckles, stem scar on top
     stiel=lambda p:np.hypot(p[...,0]-.02,p[...,1]); f=lambda p:np.linalg.norm(p*np.array([1,1.04,.94]),axis=-1)-.60+.026*vn(p*2.2+s)+.010*np.abs(fbm(p*4.5,3,s))-.004*fbm(p*11,2,s)+(p[...,2]>0)*(.045*np.exp(-(stiel(p)/.085)**2)-.060*np.exp(-(stiel(p)/.026)**2))
     def col(v):

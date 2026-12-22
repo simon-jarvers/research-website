@@ -9,6 +9,16 @@ Procedural Blender/Cycles models of the pralines and the cellophane bag. Not pub
     bl/bin/python tuete.py bag.png 72 1050         # the bag with six pralines (samples, width; add x for the clip)
     bl/bin/python t_seq.py lebkuchen 0 4           # opening sequence, worker 0 of 4 (79 frames)
 
+Scroll film (42 frames per scene, two cuts: `quer` 16:9 and `hoch` 9:16; frames that already exist are skipped):
+
+    bl/bin/python film.py kaffee quer 1280 14 0 1        # scene, cut, width, samples, worker 0 of 1
+    bl/bin/python film_tuete.py hoch 608 20 0 4          # the bag; played backwards it is the ending
+    bl/bin/python seite/packen.py f seite/f              # frames to transparent WebP sheets (3x2)
+
+`seite/index.html` is the player; it needs `hanken-grotesk.woff2` next to it and the sheets in `f/`.
+
+Things that are not rigid get a new shape per frame: the coffee (`spritzer(..., lauf=)`) is a jet that ripples, thins and tears, with per-point velocity for the blur. The gold clip (`clip(stufen)`) is a flat strip that bends only at its four creases, tips first, before it slips off the neck.
+
 `stuecke.py` holds materials, fillings (`FILL`) and toppings, `zutaten.py` the ingredients, `tuete.py` the bag, `lib.py` noise, scene and mesh helpers.
 
 Each piece is one signed distance field (`koerper`), so the poured foot blends into the body. `bruch` breaks it in half: shell and filling are separate volumes. `licht` is the shared light: broad from the top right, one soft spot from the middle left.
