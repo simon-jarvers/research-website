@@ -5,6 +5,7 @@ def zmats():
     Z['schale']=mat('schale',vcol=True,spec=.45,coat=.12,bump=[(7,.030,5),(45,.003,3)]); Z['pith']=mat('pith',(.80,.62,.52),.7,.3,sss=.4,sssr=(1,.6,.4),sssc=.05,bump=[(16,.010,5)])
     Z['pulp']=mat('pulp',(1,.96,.85),.09,.5,trans=1,ior=1.33,vol=((1,.70,.10),4.2)); Z['saft']=mat('saft',(.86,.42,.022),.12,.5,sss=.5,sssr=(1,.5,.08),sssc=.1); Z['kernchen']=mat('kernchen',(.040,.034,.012),.30,.5,coat=.4)
     Z['bohne']=mat('bohne',vcol=True,spec=.42,coat=.06,bump=[(14,.004,6),(60,.0014,3)]); Z['kaffee']=mat('kaffee',(1,1,1),.015,.5,trans=1,ior=1.33,vol=((.62,.37,.19),27.))
+    Z['keks']=mat('keks',vcol=True,spec=.22,sss=.12,sssr=(1,.5,.2),sssc=.04,bump=[(34,.006,6),(110,.002,2)]); Z['holz']=mat('holz',vcol=True,spec=.22,bump=[(30,.005,7)])
     Z['zimt']=mat('zimt',vcol=True,spec=.2,sss=.1,bump=[(24,.010,8)]); Z['orange']=mat('orange',vcol=True,spec=.45,coat=.1,sss=.25,sssr=(1,.5,.15),sssc=.05)
     Z['vanille']=mat('vanille',vcol=True,spec=.5,coat=.15,bump=[(20,.006,6)]); Z['hasel']=mat('hasel',vcol=True,spec=.35,sss=.15,sssr=(1,.5,.2),sssc=.04,bump=[(22,.004,6)]); Z['nussschale']=mat('nussschale',vcol=True,spec=.4,sss=.08,bump=[(28,.004,6)])
     Z['blond']=mat('blond',(.74,.54,.31),.55,.35,sss=.45,sssr=(1,.65,.35),sssc=.06,bump=[(14,.008,6)]); Z['pschale']=mat('pschale',vcol=True,spec=.35,sss=.25,sssr=(1,.7,.45),sssc=.05,bump=[(20,.005,6)]); Z['pkorn']=mat('pkorn',vcol=True,spec=.4,sss=.3,sssr=(1,.8,.3),sssc=.05,bump=[(14,.010,6)])
@@ -154,3 +155,32 @@ def frieren(Z,M,s=1): v,f=himb(s+4); return gr(obj('f',v*.24,f,M['rasp']))
 def krokant(Z,M,s=1): v,f,c=kroka(s+15); return gr(obj('k',v*.25,f,M['krok'],True,c))
 def kristalle(Z,M,s=1): me=crystal(s+20); o=link(me,M['sugar'],None); o.scale=(.15,)*3; return gr(o)
 def broesel(Z,M,s=1): v,f=speku(s+40); return gr(obj('b',v*.24,f,M['crumb']))
+
+def _bx(x,y,cx,cy,hx,hy,r=.02): a=np.abs(x-cx)-hx+r; b=np.abs(y-cy)-hy+r; return np.hypot(np.maximum(a,0),np.maximum(b,0))+np.minimum(np.maximum(a,b),0)-r
+def spekulatius(Z,s=1):  # moulded windmill biscuit, tower along x, face towards +z
+    C=.40; rd=lambda d,w:sm(w,w*.35,np.abs(d)); arm=[(math.cos(a),math.sin(a)) for a in(.62,-.62,math.pi-.62,math.pi+.62)]
+    def flach(x,y):
+        q=np.stack([x,y,x*0],-1); x=x+.012*vn(q*4+s); y=y+.012*vn(q*4+s+7); w=.27+.16*sm(-.1,-1.0,x); d=np.maximum(np.abs(y)-w,np.abs(x+.38)-.66); d=smin(d,_bx(x,y,-.86,0,.24,.47,.07),.05); d=smin(d,np.hypot(x-C,y)-.535,.06)
+        for c,n in arm:
+            u=(x-C)*c+y*n; v=-(x-C)*n+y*c; d=smin(d,_bx(u,v,.38,0,.36,.15,.06),.045)
+        return smax(d,-_bx(x,y,-.36,0,.17,.055,.05),.03)-.010*vn(q*9+s)
+    def relief(x,y):
+        r=np.zeros_like(x)
+        for c,n in arm:
+            u=(x-C)*c+y*n; v=-(x-C)*n+y*c; on=(u>.08)&(u<.70); r=np.maximum(r,on*rd(v,.030)); fl=on&(np.abs(v)<.125)&(u>.16); r=np.maximum(r,fl*np.maximum(rd(np.abs(v)-.105,.020),.8*rd((u*7.5)%1-.5,.17)*(np.abs(v)>.02)))
+        r=np.maximum(r,sm(.085,.055,np.hypot(x-C,y))); b=(x>-1.06)&(x<-.60)&(np.abs(np.abs(y)-.215)<.17); r=np.maximum(r,b*rd((x*10.5)%1-.5,.27))
+        for cx,cy in((-.45,.20),(-.45,-.20),(-.20,.19),(-.20,-.19)): r=np.maximum(r,rd(_bx(x,y,cx,cy,.075,.055,.01),.020))
+        return np.maximum(r,rd(_bx(x,y,-.36,0,.17,.055,.05)-.030,.020))
+    def f(p):
+        x,y=p[...,0],p[...,1]; z=p[...,2]+.05*x*x-.03*y; d2=flach(x[:,:,:1],y[:,:,:1]); h=.125+.036*relief(x[:,:,:1],y[:,:,:1])*sm(-.02,-.06,d2)+.012*vn(np.stack([x,y,x*0],-1)[:,:,:1]*3+s); w,i=worley(p*17,s); return smax(d2+.35*np.maximum(-z-.02,0)*.3,np.maximum(z-h,-z-.13),.045)-.0045*fbm(p*20,3,s)+.013*sm(.30,.08,w)*(i>.62)
+    def col(v):
+        x,y=v[:,0],v[:,1]; e=sm(-.10,.0,flach(x,y)); r=relief(x,y); n=fbm(v*3,4,s+2); g=vn(v*60); t=np.clip(.62+.30*n+.20*r-.62*e+.10*g,0,1)[:,None]; c=np.array([.235,.078,.020])*(1-t)+np.array([.560,.245,.078])*t; w,i=worley(v*22,s+4); sp=((w<.14)&(i>.72))[:,None]*.55; return np.c_[c*(1-sp)+np.array([.13,.05,.02])*sp,np.full(len(v),.82)]
+    return gr(iso(f,(-1.2,-.62,-.22),(1.15,.62,.22),.0115,Z['keks'],col=col,smooth=1))
+def vollmandel(Z,s=1):  # almond in its shell: pointed, keeled along one side, fibrous and pitted
+    def grund(p):
+        x=p[...,0]; t=np.clip((x+.62)/1.30,0,1); pr=np.sin(np.pi*t**.80)**.62*(1-.18*t); y=p[...,1]+.05*x*x; return t,np.hypot(y/.40,p[...,2]/.275),pr
+    def pits(p): q=p*np.array([5.2,10.5,10.5])+.35*vn(p*4+s)[...,None]; w,i=worley(q,s); return sm(.40,.14,w)*(i>.22)
+    def f(p):
+        t,ro,pr=grund(p); d=(ro-pr)*.275; k=np.exp(-(p[...,2]/.030)**2)*(p[...,1]>0)*.022; fa=vn(p*np.array([3.,17,17])+s*3); return np.maximum(d-k+.010*fa+.040*pits(p)-.005*fbm(p*18,3,s),np.abs(p[...,0]-.03)-.655)
+    def col(v): t=np.clip(.62+.40*fbm(v*np.array([3.,14,14]),4,s)+.12*vn(v*3),0,1)[:,None]; k=pits(v)[:,None]*.80; c=np.array([.270,.105,.034])*(1-t)+np.array([.560,.295,.115])*t; return np.c_[c*(1-k)+np.array([.150,.060,.022])*k,np.full(len(v),.74)]
+    return gr(iso(f,(-.70,-.52,-.36),(.76,.50,.36),.0095,Z['holz'],col=col,smooth=1))

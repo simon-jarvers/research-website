@@ -1,10 +1,11 @@
 from lib import *
 def materials():
     M={}
-    M['choc']=mat('choc',(.028,.0100,.0052),.43,.40,sss=.10,sssr=(1,.32,.1),sssc=.12,bump=[(3,.010,2),(60,.0009,4)],mottle=.05)
+    M['choc']=mat('choc',(.028,.0100,.0052),.38,.46,coat=.20,sss=.10,sssr=(1,.32,.1),sssc=.12,bump=[(3,.010,2),(60,.0009,4)],mottle=.05)
     M['cut']=mat('cut',vcol=True,spec=.4,sss=.35,sssr=(1,.45,.2),sssc=.05,bump=[(45,.0022,5)])
+    next(x for x in M['choc'].node_tree.nodes if x.type=='BSDF_PRINCIPLED').inputs['Coat Roughness'].default_value=.27
     M['bruch']=mat('bruch',vcol=True,spec=.3,sss=.05,bump=[(18,.010,6),(70,.002,3)])
-    M['nass']=mat('nass',vcol=True,spec=.55,sss=.55,sssr=(1,.35,.12),sssc=.10,coat=.15)
+    M['nass']=mat('nass',vcol=True,spec=.55,sss=.55,sssr=(1,.35,.12),sssc=.10,coat=.15,bump=[(4.5,.060,3),(13,.012,4)])
     M['zucker']=mat('zucker',vcol=True,spec=.5,sss=.5,sssr=(1,.55,.22),sssc=.06,coat=.25,bump=[(26,.006,6)])
     M['crumb']=mat('crumb',(.43,.215,.070),.85,.2,sss=.15,sssr=(1,.5,.2),sssc=.08,bump=[(14,.016,8)])
     M['crumbd']=mat('crumbd',(.33,.15,.045),.85,.2,sss=.12,sssr=(1,.5,.2),sssc=.08,bump=[(14,.016,8)])
