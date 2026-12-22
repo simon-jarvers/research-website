@@ -57,8 +57,8 @@ def mat(name,color=(.8,.8,.8),rough=.5,spec=.5,sss=0,sssr=(1,.4,.2),sssc=.1,coat
     return m
 def film_mat():
     m=bpy.data.materials.new('film'); m.use_nodes=True; n=m.node_tree.nodes; l=m.node_tree.links; n.clear(); o=n.new('ShaderNodeOutputMaterial'); t=n.new('ShaderNodeBsdfTransparent'); t.inputs[0].default_value=(.985,.99,.99,1); g=n.new('ShaderNodeBsdfGlossy'); g.inputs['Roughness'].default_value=.035
-    f=n.new('ShaderNodeLayerWeight'); f.inputs['Blend'].default_value=.5; pw=n.new('ShaderNodeMath'); pw.operation='POWER'; pw.inputs[1].default_value=4.2; l.new(f.outputs['Facing'],pw.inputs[0])
-    k=n.new('ShaderNodeMath'); k.operation='MULTIPLY_ADD'; k.inputs[1].default_value=.75; k.inputs[2].default_value=.05; k.use_clamp=True; l.new(pw.outputs[0],k.inputs[0]); x=n.new('ShaderNodeMixShader'); l.new(k.outputs[0],x.inputs[0]); l.new(t.outputs[0],x.inputs[1]); l.new(g.outputs[0],x.inputs[2]); l.new(x.outputs[0],o.inputs[0]); return m
+    f=n.new('ShaderNodeLayerWeight'); f.inputs['Blend'].default_value=.5; pw=n.new('ShaderNodeMath'); pw.operation='POWER'; pw.inputs[1].default_value=4.6; l.new(f.outputs['Facing'],pw.inputs[0])
+    k=n.new('ShaderNodeMath'); k.operation='MULTIPLY_ADD'; k.inputs[1].default_value=.72; k.inputs[2].default_value=.022; k.use_clamp=True; l.new(pw.outputs[0],k.inputs[0]); x=n.new('ShaderNodeMixShader'); l.new(k.outputs[0],x.inputs[0]); l.new(t.outputs[0],x.inputs[1]); l.new(g.outputs[0],x.inputs[2]); l.new(x.outputs[0],o.inputs[0]); return m
 def area(loc,to,size,power,col=(1,1,1),sy=None):
     L=bpy.data.lights.new('a','AREA'); L.shape='RECTANGLE'; L.size=size; L.size_y=sy or size; L.energy=power; L.color=col; o=bpy.data.objects.new('a',L); o.location=loc; o.rotation_euler=(Vector(to)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); bpy.context.scene.collection.objects.link(o); return o
 def durchlicht(c,s=1.):  # what clear things (coffee, pulp) show behind them: the page colour
@@ -89,6 +89,9 @@ def iso(fn,lo,hi,step,mt=None,name='iso',col=None,smooth=0):
 smax=lambda a,b,k:-smin(-a,-b,k)
 # lobes of the poured foot: angle (0 = right, -1.57 = front), reach, width; negative = notch
 LAPPEN={1:[(-.45,.20,.16),(-1.9,.07,.5),(2.4,.12,.4)],2:[(-.30,.27,.13),(-2.45,.20,.30),(1.5,.14,.5)],3:[(-1.25,.09,.6),(-2.9,.22,.2),(.4,.10,.35)],4:[(-1.7,.10,.7),(.3,.13,.5),(2.6,.10,.5)],5:[(-.62,.30,.27),(-1.62,.20,.10),(-1.22,-.17,.11),(-2.9,.17,.3)]}
+RA=(1.02,.80,.34)
+def raute(p):  # sheared about 32 degrees, then warped the way a knife and a dipping fork leave it
+    x,y,z=p[...,0],p[...,1],p[...,2]; q=np.stack([x,y,z*.6],-1); u=x+.63*y; return u*(1+.05*y)+.050*vn(q*1.1+3)+.022*vn(q*2.7+8)+.05*z,y*(1-.045*x)+.045*vn(q*1.2+15)+.020*vn(q*3+21)-.03*z,z+.030*vn(q*1.0+30)+.025*x*np.clip(z+.34,0,1)+.035*(u*u+y*y)*np.clip(z+.34,0,1)
 def koerper(kind,seed):
     """signed distance of the whole piece: body plus a thin, poured chocolate foot"""
     def ring(p):
@@ -100,11 +103,11 @@ def koerper(kind,seed):
         sk=smax((z+1-h)*.8,(rho-R)*.85,.030); q=np.sqrt(x*x+y*y+z*z); return np.maximum(smin(q-1-.007*vn(p*1.6+seed),sk,.07),-1-z)
     def eckig(p):
         x,y,th,c=ring(p); z=p[...,2]; box=lambda q,h,r:np.sqrt(sum(np.maximum(np.abs(a)-b+r,0)**2 for a,b in zip(q,h)))+np.minimum(np.maximum.reduce([np.broadcast_to(np.abs(a)-b+r,z.shape) for a,b in zip(q,h)]),0)-r
-        if kind=='raute': zb=-.34; b=box((x+.42*y,y,z),(1.2,.8,.34),.12); d2=np.maximum(np.abs(x+.42*y)-1.2,np.abs(y)-.8)
+        if kind=='raute': zb=-.34; X,Y,Z=raute(p); b=box((X,Y,Z),RA,.10); d2=np.maximum(np.abs(X[:,:,:1])-RA[0],np.abs(Y[:,:,:1])-RA[1])
         else: zb=-.55; k=1+.12*(z+.5); b=box((x*k,y*k,z-.05*np.cos(x*1.5)*np.cos(y*1.5)),(.95,.92,.55),.20); d2=np.maximum(np.abs(x)-.95,np.abs(y)-.92)
         R=.055+.05*vn(c*2.2+seed)+.05*np.maximum(vn(c*4+seed+2),0); h=.022+.17*np.exp(-np.maximum(d2+.05,0)/.045); sk=smax((z-zb-h)*.8,(d2-R)*.85,.025); return np.maximum(smin(b-.010*vn(p*2+seed),sk,.05),zb-z)
     return kugel if kind=='kugel' else eckig
-BOX={'kugel':((-1.32,-1.32,-1.05),(1.32,1.32,1.08)),'raute':((-1.75,-1.05,-.40),(1.75,1.05,.42)),'quader':((-1.2,-1.2,-.61),(1.2,1.2,.68))}
+BOX={'kugel':((-1.32,-1.32,-1.05),(1.32,1.32,1.08)),'raute':((-1.85,-1.12,-.40),(1.85,1.12,.46)),'quader':((-1.2,-1.2,-.61),(1.2,1.2,.68))}
 def body(kind,seed): o=iso(koerper(kind,seed),*BOX[kind],.0155,smooth=2); me=o.data; bpy.data.objects.remove(o); return me
 def bruch(kind,seed,fill,s,mc,mb,mf):
     """one broken half. s=-1 keeps y>0 and shows its inside towards -y. Shell and filling are separate volumes"""
@@ -115,8 +118,8 @@ def bruch(kind,seed,fill,s,mc,mb,mf):
         x,y,z=p[...,0],p[...,1],p[...,2]
         if rund: n=np.sqrt(x*x+y*y+z*z); return smax(n-(1-.145*(1+.30*vn(p*1.9+seed+7))),-.80+.03*vn(p*2+seed)-z,.10)
         return B0(p)+.115*(1+.25*vn(p*2.2+seed+7))
-    kk=dict(raute=((1.2,.8,.34),.12),quader=((.93,.90,.55),.20)).get(kind)
-    def B0(p): h,r=kk; a=np.abs(np.stack([p[...,0]+(.42*p[...,1] if kind=='raute' else 0),p[...,1],p[...,2]],-1))-np.array(h)+r; return np.linalg.norm(np.maximum(a,0),axis=-1)+np.minimum(a.max(-1),0)-r
+    kk=dict(raute=(RA,.10),quader=((.93,.90,.55),.20)).get(kind)
+    def B0(p): h,r=kk; a=np.abs(np.stack(raute(p),-1) if kind=='raute' else p)-np.array(h)+r; return np.linalg.norm(np.maximum(a,0),axis=-1)+np.minimum(a.max(-1),0)-r
     def shell(p): q=q2(p[:,:1,:]); chip=np.clip(fbm(q*4,3,seed+8)-.45,0,1)*.12; return np.maximum(np.maximum(B(p),-C(p)),s*p[...,1]-s*F(q)+chip)
     def sag(q): return fill.get('fluss',0)*(-.045+.15*np.exp(-((q[...,1]+.50)/.26)**2)*np.exp(-(q[...,0]/.62)**2))
     def fuell(p):
@@ -132,7 +135,7 @@ def bruch(kind,seed,fill,s,mc,mb,mf):
     pf=np.empty(len(me.polygons)*3,int); me.polygons.foreach_get('vertices',pf); me.polygons.foreach_set('material_index',f[pf].reshape(-1,3).any(1).astype(int))
     g=fbm(v*9,3,seed+5)[:,None]; col=np.c_[np.array([.046,.0160,.0072])*(1+.35*g),np.full(n,.55)].astype(np.float32); a=me.color_attributes.new('Col','FLOAT_COLOR','POINT'); a.data.foreach_set('color',col.ravel())
     def fc(v): c=np.clip(fill['fn'](q2(v),seed+(s>0)*20)[1],0,1); return np.c_[c,np.full(len(v),fill['rough'])]
-    return o,iso(fuell,lo,hi,st,mf,'fuellung',col=fc,smooth=2 if fill.get('fluss') else 1)
+    return o,iso(fuell,lo,hi,st,mf,'fuellung',col=fc,smooth=2 if fill['mat']=='nass' else 1)
 def brocken(seed,el=(1,.75,.6),n=11,k=.05,pit=.05,grain=.03,off=(.55,.85),kerb=2,pw=6.,step=.022):
     """broken chunk: random fracture planes, softened, with pores"""
     r=np.random.default_rng(seed); D=r.normal(size=(n,3)); D/=np.linalg.norm(D,axis=1)[:,None]; O=r.uniform(*off,n); K=[(lambda d:d/np.linalg.norm(d))(r.normal(size=3))*r.uniform(.85,1.0) for _ in range(kerb)]

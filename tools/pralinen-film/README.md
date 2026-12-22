@@ -11,4 +11,4 @@ Procedural Blender/Cycles models of the pralines and the cellophane bag. Not pub
 
 `stuecke.py` holds materials, fillings (`FILL`) and toppings, `zutaten.py` the ingredients, `tuete.py` the bag, `lib.py` noise, scene and mesh helpers.
 
-Each piece is one signed distance field (`koerper`), so the poured foot blends into the body. `bruch` breaks it in half: shell and filling are separate volumes, and fillings with `fluss` run over the edge. `licht` is the shared light: broad from the top right, one soft spot from the middle left.
+Each piece is one signed distance field (`koerper`), so the poured foot blends into the body. `bruch` breaks it in half: shell and filling are separate volumes. `licht` is the shared light: broad from the top right, one soft spot from the middle left.
