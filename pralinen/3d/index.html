@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Handgemachte Pralinen in 3D</title>
+  <meta name="description" content="Sieben Sorten handgemachte vegane Pralinen, Weihnachten 2026.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#8dbbea">
+  <link rel="icon" type="image/svg+xml" href="../../assets/img/favicon.svg">
+  <link rel="preload" href="../../assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="modulepreload" href="vendor/three.module.min.js">
+  <script>document.documentElement.classList.add('js')</script>
+  <link rel="stylesheet" href="stil.css">
+</head>
+<body>
+  <div id="flut" aria-hidden="true"></div>
+  <canvas id="buehne" aria-hidden="true"></canvas>
+  <svg id="linien" aria-hidden="true"><g><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/><circle/><circle/><circle/></g><g><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/><circle/><circle/><circle/></g><g><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/><circle/><circle/><circle/></g><g><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/><circle/><circle/><circle/></g><g><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/><circle/><circle/><circle/></g><g><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/><circle/><circle/><circle/></g><g><path pathLength="1"/><path pathLength="1"/><path pathLength="1"/><circle/><circle/><circle/></g></svg>
+
+  <main>
+    <section id="auftakt" data-von="0" data-bis="1">
+      <div class="tafel">
+        <h1>Handgemachte Pralinen</h1>
+        <p>Weihnachten 2026<br>Vegan</p>
+        <p class="wink">Scrollen zum Auspacken
+          <svg width="16" height="22" viewBox="0 0 16 22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 1v19M1.5 13.5 8 20l6.5-6.5"/></svg></p>
+      </div>
+      <p id="sieben">Sieben Sorten</p>
+    </section>
+
+    <section id="himbeer" class="sorte" data-von="1" data-bis="2">
+      <i class="stopp" id="himbeer-stopp"></i>
+      <div class="tafel">
+        <h2>Himbeer</h2>
+        <p>Ein Stück Himbeere obenauf, innen fruchtig und leuchtend rot.</p>
+        <dl>
+          <div><dt>Obenauf</dt><dd>Himbeerstück</dd></div>
+          <div><dt>Hülle</dt><dd>Dunkle Schokolade</dd></div>
+          <div><dt>Innen</dt><dd>Himbeerfüllung</dd></div>
+        </dl>
+        <img class="ersatz" src="../img/himbeer-480.webp" width="480" height="480" loading="lazy" alt="">
+      </div>
+    </section>
+    <section id="maracuja" class="sorte" data-von="2" data-bis="3">
+      <i class="stopp" id="maracuja-stopp"></i>
+      <div class="tafel">
+        <h2>Maracuja</h2>
+        <p>Goldene Kristalle auf der Kuppel, darunter die Säure der Maracuja.</p>
+        <dl>
+          <div><dt>Obenauf</dt><dd>Goldene Zuckerkristalle</dd></div>
+          <div><dt>Hülle</dt><dd>Dunkle Schokolade</dd></div>
+          <div><dt>Innen</dt><dd>Maracujafüllung</dd></div>
+        </dl>
+        <img class="ersatz" src="../img/maracuja-480.webp" width="480" height="480" loading="lazy" alt="">
+      </div>
+    </section>
+    <section id="kaffee" class="sorte" data-von="3" data-bis="4">
+      <i class="stopp" id="kaffee-stopp"></i>
+      <div class="tafel">
+        <h2>Kaffee</h2>
+        <p>Fein bestäubt, mit einem Kern, der nach Kaffee schmeckt.</p>
+        <dl>
+          <div><dt>Obenauf</dt><dd>Feines Pulver</dd></div>
+          <div><dt>Hülle</dt><dd>Dunkle Schokolade</dd></div>
+          <div><dt>Innen</dt><dd>Kaffeefüllung</dd></div>
+        </dl>
+        <img class="ersatz" src="../img/kaffee-480.webp" width="480" height="480" loading="lazy" alt="">
+      </div>
+    </section>
+    <section id="lebkuchen" class="sorte" data-von="4" data-bis="5">
+      <i class="stopp" id="lebkuchen-stopp"></i>
+      <div class="tafel">
+        <h2>Lebkuchen</h2>
+        <p>Knusprige Brösel und die Gewürze der Weihnachtsbäckerei.</p>
+        <dl>
+          <div><dt>Obenauf</dt><dd>Lebkuchenbrösel</dd></div>
+          <div><dt>Hülle</dt><dd>Dunkle Schokolade</dd></div>
+          <div><dt>Innen</dt><dd>Lebkuchenfüllung</dd></div>
+        </dl>
+        <img class="ersatz" src="../img/lebkuchen-480.webp" width="480" height="480" loading="lazy" alt="">
+      </div>
+    </section>
+    <section id="nougat" class="sorte" data-von="5" data-bis="6">
+      <i class="stopp" id="nougat-stopp"></i>
+      <div class="tafel">
+        <h2>Nougat</h2>
+        <p>Ein Stück Nuss auf glatter Schokolade, innen zartes Nougat.</p>
+        <dl>
+          <div><dt>Obenauf</dt><dd>Nussstück</dd></div>
+          <div><dt>Hülle</dt><dd>Dunkle Schokolade</dd></div>
+          <div><dt>Innen</dt><dd>Nougat</dd></div>
+        </dl>
+        <img class="ersatz" src="../img/nougat-480.webp" width="480" height="480" loading="lazy" alt="">
+      </div>
+    </section>
+    <section id="mandel-marzipan" class="sorte" data-von="6" data-bis="7">
+      <i class="stopp" id="mandel-marzipan-stopp"></i>
+      <div class="tafel">
+        <h2>Mandel<br>Marzipan</h2>
+        <p>Eine ganze Mandel auf einer flachen Raute aus Marzipan.</p>
+        <dl>
+          <div><dt>Obenauf</dt><dd>Ganze Mandel</dd></div>
+          <div><dt>Hülle</dt><dd>Dunkle Schokolade</dd></div>
+          <div><dt>Innen</dt><dd>Mandelmarzipan</dd></div>
+        </dl>
+        <img class="ersatz" src="../img/mandel-marzipan-480.webp" width="480" height="480" loading="lazy" alt="">
+      </div>
+    </section>
+    <section id="pistazien-marzipan" class="sorte" data-von="7" data-bis="8">
+      <i class="stopp" id="pistazien-marzipan-stopp"></i>
+      <div class="tafel">
+        <h2>Pistazien<br>Marzipan</h2>
+        <p>Eine halbe Pistazie, und das Grün geht innen weiter.</p>
+        <dl>
+          <div><dt>Obenauf</dt><dd>Halbe Pistazie</dd></div>
+          <div><dt>Hülle</dt><dd>Dunkle Schokolade</dd></div>
+          <div><dt>Innen</dt><dd>Pistazienmarzipan</dd></div>
+        </dl>
+        <img class="ersatz" src="../img/pistazien-marzipan-480.webp" width="480" height="480" loading="lazy" alt="">
+      </div>
+    </section>
+
+    <section id="schluss" data-von="8" data-bis="9">
+      <div class="tafel">
+        <h2>Frohe Weihnachten</h2>
+        <p><a href="../">Alle Sorten auf einen Blick</a></p>
+      </div>
+    </section>
+    <div class="ende" data-von="9" data-bis="9"></div>
+  </main>
+
+  <nav aria-label="Sorten"><a href="#himbeer-stopp" style="--c:#b3122f"><span>Himbeer</span></a><a href="#maracuja-stopp" style="--c:#f09a08"><span>Maracuja</span></a><a href="#kaffee-stopp" style="--c:#9a6238"><span>Kaffee</span></a><a href="#lebkuchen-stopp" style="--c:#a85a22"><span>Lebkuchen</span></a><a href="#nougat-stopp" style="--c:#8a5230"><span>Nougat</span></a><a href="#mandel-marzipan-stopp" style="--c:#edd3a0"><span>Mandel Marzipan</span></a><a href="#pistazien-marzipan-stopp" style="--c:#94ad3c"><span>Pistazien Marzipan</span></a></nav>
+  <footer><a href="/imprint.html">Impressum</a> · <a href="/privacy.html">Datenschutz</a></footer>
+
+  <script type="module">
+    import('./szene.js').catch(e => { console.error(e); document.documentElement.classList.remove('js'); });
+  </script>
+</body>
+</html>
