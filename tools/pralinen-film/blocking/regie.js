@@ -45,11 +45,11 @@ const film = tuetenModell(); film.material.envMapIntensity = .5; tuete.add(film)
 const clip = new T.Group(), falz = []; { const m = new T.MeshStandardMaterial({ color: '#e0a93a', metalness: 1, roughness: .25, side: 2 }), platte = w => new T.Mesh(new T.BoxGeometry(w, .5, .03), m); clip.add(platte(.6));
   for (const s of [-1, 1]) { const a = new T.Group(), b = new T.Group(), p = platte(.38), q = platte(.34); a.position.x = s * .3; p.position.x = s * .19; b.position.x = s * .38; q.position.x = s * .17; b.add(q); a.add(p, b); clip.add(a); falz.push([a, b, s]); } tuete.add(clip); }
 { // six in the bag, stacked as in the first small bag (pack() in tuete.py), marzipan turned by t_pack.py so that it touches nobody; the two marzipans share one place, because a bag holds one of them
-  const r = rng(29), X = [[0.08, 2.43, 0.79], [-0.08, 1.0, -0.79], [1.39, 2.43, -0.79], [-1.39, 2.57, -0.64], [-1.39, 1.0, 0.79], [1.23, 0.4, 0.53], [1.33, 0.6, 0.73]].map(a => V(...a));
+  const r = rng(29), X = [[0.08, 2.43, 0.79], [-0.4, 1.0, -0.8], [1.39, 1.9, -0.74], [-1.39, 2.7, -0.66], [-1.39, 1.0, 0.86], [1.23, 0.52, 0.5], [1.23, 0.6, 0.73]].map(a => V(...a));
   P.forEach((p, i) => { p.pack = X[i]; const f = i > 4 ? .12 : 1; p.q0 = new T.Quaternion().setFromEuler(new T.Euler((.45 + (r() - .5) * .8) * f, i > 4 ? (r() - .5) * .3 : (r() - .5) * 1.5, (r() - .5) * f, 'YXZ')); p.achse = V(r() - .5, r() - .5, r() - .5).normalize(); });
   // tipped towards the viewer as in the review picture, so the toppings show
   [[0.3916, 0.0846, 0.0725, 0.9134], [0.391, -0.113, -0.141, 0.9025], [0.2446, -0.037, -0.1448, 0.958], [0.4584, 0.0672, 0.0216, 0.8859], [0.3828, 0.0737, -0.1955, 0.8999]].forEach((q, i) => P[i].q0.set(...q));
-  P[5].q0.setFromEuler(new T.Euler(0, LIEGT[5], 0)); P[6].q0.setFromEuler(new T.Euler(0, LIEGT[6], 0));
+  P[5].q0.setFromEuler(new T.Euler(.15, LIEGT[5], 0, 'XYZ')); P[6].q0.setFromEuler(new T.Euler(0, LIEGT[6], 0));
   [...P].sort((a, b) => b.pack.y - a.pack.y).forEach((p, k) => p.rang = k); P[5].rang = P[6].rang = Math.min(5, P[5].rang, P[6].rang); P.forEach(p => { if (p.rang > 5) p.rang = 5; }); }
 
 const NAH = [1, .9, 1.06, .87, 1.04, .93, 1];
