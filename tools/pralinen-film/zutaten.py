@@ -1,4 +1,5 @@
 from stuecke import *
+from lib import _h
 def zmats():
     Z={}
     Z['beere']=mat('beere',vcol=True,spec=.42,sss=.75,sssr=(1,.10,.09),sssc=.11,coat=.10,sheen=.10,bump=[(12,.006,3),(60,.0012,3)]); Z['haar']=mat('haar',(.52,.26,.09),.5)
@@ -8,6 +9,7 @@ def zmats():
     Z['zimt']=mat('zimt',vcol=True,spec=.2,sss=.1,bump=[(24,.010,8)]); Z['orange']=mat('orange',vcol=True,spec=.45,coat=.1,sss=.25,sssr=(1,.5,.15),sssc=.05)
     Z['vanille']=mat('vanille',vcol=True,spec=.5,coat=.15,bump=[(20,.006,6)]); Z['hasel']=mat('hasel',vcol=True,spec=.35,sss=.15,sssr=(1,.5,.2),sssc=.04,bump=[(22,.004,6)]); Z['nussschale']=mat('nussschale',vcol=True,spec=.4,sss=.08,bump=[(28,.004,6)])
     Z['blond']=mat('blond',(.74,.54,.31),.55,.35,sss=.45,sssr=(1,.65,.35),sssc=.06,bump=[(14,.008,6)]); Z['pschale']=mat('pschale',vcol=True,spec=.35,sss=.25,sssr=(1,.7,.45),sssc=.05,bump=[(20,.005,6)]); Z['pkorn']=mat('pkorn',vcol=True,spec=.4,sss=.3,sssr=(1,.8,.3),sssc=.05,bump=[(14,.010,6)])
+    Z['mango']=mat('mango',vcol=True,spec=.5,sss=.45,sssr=(1,.38,.04),sssc=.07,coat=.14,bump=[(9,.012,4),(34,.004,4)]); Z['mhaut']=mat('mhaut',vcol=True,spec=.45,sss=.12,sssr=(1,.4,.2),sssc=.05,coat=.10,bump=[(16,.004,3)])
     return Z
 def gr(*os):
     e=empty()
@@ -120,6 +122,27 @@ def passionsfrucht(Z,s=1):  # whole fruit: leathery, slightly dented, pale speck
     def col(v):
         t=np.clip(.45+.65*fbm(v*2.2,4,s),0,1)[:,None]; w,i=worley(v*20,s); k=((w<.22)&(i>.45))[:,None]*.45; w2,i2=worley(v*46,s+3); k=np.maximum(k,((w2<.22)&(i2>.6))[:,None]*.35); n=(sm(.050,.022,np.hypot(v[:,0]-.02,v[:,1]))*(v[:,2]>0))[:,None]; c=np.array([.060,.012,.030])*(1-t)+np.array([.215,.036,.064])*t; c=c*(1-k)+np.array([.46,.24,.19])*k; return np.c_[c*(1-n)+np.array([.20,.13,.06])*n,np.full(len(v),.40)]
     return gr(iso(f,(-.72,-.72,-.76),(.72,.72,.76),.0125,Z['schale'],col=col,smooth=1))
+def _mhaut(v,s):  # olive green with a red blush on the sunny side, fine pale lenticels
+    b=sm(-.45,.50,v[:,2]*1.1+v[:,0]*.35+.40*fbm(v*1.3,4,s))[:,None]; f=np.clip(.5+.6*fbm(v*5,4,s+2),0,1)[:,None]; w,i=worley(v*19,s); k=(sm(.20,.10,w)*(i>.25))[:,None]*.42
+    c=(np.array([.205,.180,.028])*(1-f)+np.array([.33,.265,.045])*f)*(1-b)+(np.array([.36,.022,.018])*(1-f)+np.array([.52,.075,.030])*f)*b; return np.c_[c*(1-k)+np.array([.66,.42,.16])*k,np.full(len(v),.40)]
+def _mfleisch(v,s): # ripe flesh: fibres run lengthwise, paler streaks
+    t=np.clip(.5+.55*fbm(v*np.array([2.,13,13])+s,4,s)+.25*fbm(v*2.2,2,s+4),0,1)[:,None]; return np.c_[np.array([.74,.185,.001])*(1-t)+np.array([.88,.335,.006])*t,np.full(len(v),.34)]
+def mango(Z,s=1):  # whole fruit: lopsided egg, a flat beak near one end, short woody stalk at the other
+    def f(p): x,y,z=p[...,0],p[...,1],p[...,2]; q=np.stack([x,y*(1+.10*x),(z+.12*x*x-.05)*(1+.16*x)],-1); return ell(q,.98,.63,.70)-.020*vn(p*1.7+s)-.004*fbm(p*7,2,s)-.05*np.exp(-(((x-.72)/.16)**2+((z+.34)/.14)**2+(y/.2)**2))+.05*np.exp(-(((x+.93)/.10)**2+(y/.12)**2+((z+.05)/.12)**2))
+    k=iso(f,(-1.1,-.75,-.85),(1.12,.75,.86),.0165,Z['mhaut'],col=lambda v:_mhaut(v,s),smooth=1); st=iso(lambda p:np.hypot(p[...,1]-.03*np.sin(p[...,0]*14),p[...,2]+.05)-.030-.012*vn(p*18) + np.maximum(np.abs(p[...,0]+1.0)-.10,0),(-1.14,-.08,-.14),(-.86,.08,.05),.008,Z['zimt'],col=lambda v:np.c_[np.tile([.11,.060,.025],(len(v),1)),np.full(len(v),.8)]); return gr(k,st)
+def mangoigel(Z,s=1):  # one cheek, scored and turned inside out: cubes splay on the leathery skin
+    G=.315; cs,sn=math.cos(.42),math.sin(.42)
+    def basis(p): x,y,z=p[...,0],p[...,1],p[...,2]; zz=z+.30*x*x+.26*y*y; sp=1+.62*np.clip(zz,-.05,.6); u,w=x/sp,y/sp; return u,w,zz,np.hypot(u/.96,w/.62)
+    def fl(p):
+        u,w,zz,r=basis(p); a,b=(u*cs+w*sn)/G,(-u*sn+w*cs)/G; a=a+.07*vn(p*1.6+s); b=b+.07*vn(p*1.6+s+9); i,j=np.round(a),np.round(b); h0=_h(i.astype(int),j.astype(int),i.astype(int)*0,s); h1=_h(i.astype(int),j.astype(int),i.astype(int)*0,s+5)
+        da,db=np.abs(a-i),np.abs(b-j); c=(smax(da,db,.10)-.5)*G+.006+.085*np.clip(zz,0,.5); top=.42*(1-.35*r**2)+.09*(h0-.5)+(a-i)*.05*(h1-.5)+(b-j)*.05*(h0-.5); rand=(r-1)*.60
+        return np.maximum(smax(smin(smax(c,zz-top,.030),zz-.015,.02),rand+.012,.035),-zz-.055)-.004*fbm(p*np.array([5,16,16]),3,s)
+    def ha(p): u,w,zz,r=basis(p); return np.maximum(np.maximum((r-1)*.60,zz-.035-.02*vn(p*4)),-(zz+.105-.06*np.clip(r,0,1.2)**4))
+    lo,hi=(-1.35,-1.0,-.62),(1.35,1.0,.52); return gr(iso(fl,lo,hi,.0135,Z['mango'],col=lambda v:_mfleisch(v,s),smooth=1),iso(ha,lo,hi,.0135,Z['mhaut'],col=lambda v:_mhaut(v*np.array([1,1,-1]),s),smooth=1))
+def mangowuerfel(Z,s=1):  # hand-cut cube
+    r=np.random.default_rng(s); h=r.uniform(.17,.23,3)
+    def f(p): q=np.abs(p+.05*np.stack([vn(p*2.4+s),vn(p*2.4+s+5),vn(p*2.4+s+11)],-1))-h+.035; return np.linalg.norm(np.maximum(q,0),axis=-1)+np.minimum(q.max(-1),0)-.035-.006*fbm(p*np.array([5,18,18]),3,s)
+    return gr(iso(f,(-.33,)*3,(.33,)*3,.010,Z['mango'],col=lambda v:_mfleisch(v,s),smooth=1))
 def zimt(Z,s=1):
     v=[];f=[];col=[]; NU,NV=220,90; L=3.0
     for lay in(0,1):

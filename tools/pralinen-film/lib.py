@@ -117,7 +117,7 @@ def bruch(kind,seed,fill,s,mc,mb,mf):
     def C(p):
         x,y,z=p[...,0],p[...,1],p[...,2]
         if rund: n=np.sqrt(x*x+y*y+z*z); return smax(n-(1-.145*(1+.30*vn(p*1.9+seed+7))),-.80+.03*vn(p*2+seed)-z,.10)
-        return B0(p)+.115*(1+.25*vn(p*2.2+seed+7))
+        return np.maximum(B0(p)+.115*(1+.25*vn(p*2.2+seed+7)),B(p)+.085+.02*vn(p*2.2+seed+7))  # the shell is warped: never let the filling reach its outside
     kk=dict(raute=(RA,.10),quader=((.93,.90,.55),.20)).get(kind)
     def B0(p): h,r=kk; a=np.abs(np.stack(raute(p),-1) if kind=='raute' else p)-np.array(h)+r; return np.linalg.norm(np.maximum(a,0),axis=-1)+np.minimum(a.max(-1),0)-r
     def shell(p): q=q2(p[:,:1,:]); chip=np.clip(fbm(q*4,3,seed+8)-.45,0,1)*.12; return np.maximum(np.maximum(B(p),-C(p)),s*p[...,1]-s*F(q)+chip)

@@ -22,3 +22,7 @@ Things that are not rigid get a new shape per frame: the coffee (`spritzer(..., 
 `stuecke.py` holds materials, fillings (`FILL`) and toppings, `zutaten.py` the ingredients, `tuete.py` the bag, `lib.py` noise, scene and mesh helpers.
 
 Each piece is one signed distance field (`koerper`), so the poured foot blends into the body. `bruch` breaks it in half: shell and filling are separate volumes. `licht` is the shared light: broad from the top right, one soft spot from the middle left.
+
+## Blocking
+
+`blocking/` is the low-res directing scene (three.js): camera path, break poses (`POSE`), positions, text and timing are decided there before anything is rendered. To run it, put `modelle.js` from `pralinen/3d/`, a three.js module build (`three.module.min.js`, with `CanvasTexture`) and `hanken-grotesk.woff2` next to it. Texts (German and English) live in `texte.js` as normal HTML text, placed in the scene with the camera's matrix.
