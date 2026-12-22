@@ -49,13 +49,17 @@ for i,p in enumerate(P):
         if fest: zz=-y; X,Y=x,z
         else:
             X=x*r['s']; Y=z; zz=tiefe[j%12]
-            if x<.4: zz=-abs(zz); X*=.88  # beside the words: background only
+            if x<.4: zz=-abs(zz); X*={'kaffee':.74,'pistazie':.72}.get(n,.88)  # beside the words: background only
             else: X*=.74; zz=min(zz,1.2)
             if zz>0: Y*=1.12; X*=1.03
         q=1-zz/r['d']; T.append((o,Vector((X*q,-zz,Y*q))*r['spread'],k*(.90+.10*q),Vector(ro),fest,j)); o.rotation_mode='XYZ'
     p['zu']=T
 zu=ob[I['zu']]; band=ob[I['band']]; bt=[ob[x] for x in I['bt']]; l0=band.location.copy(); q0=band.rotation_euler.to_quaternion(); band.rotation_mode='QUATERNION'; TC=bpy.data.collections['tuete']; CC=bpy.data.collections['clip']; bagda=True
 vorL=set(bpy.data.objects); licht(1.35); LS=[o for o in bpy.data.objects if o not in vorL]; vorL=set(bpy.data.objects); fenster(p=1.7); area((9,-6,13),(0,0,3),11,1700,(.95,.98,1)); LB=[o for o in bpy.data.objects if o not in vorL]; EN={o:o.data.energy for o in LS+LB}; rig=empty('rig')
+for m in bpy.data.materials:  # wet fruit fillings: a cut face that turns past the lamp must not go white
+    if m.name.startswith('nass') and m.node_tree:
+        for x in m.node_tree.nodes:
+            if x.type=='BSDF_PRINCIPLED': x.inputs['Specular IOR Level'].default_value=.16; x.inputs['Coat Weight'].default_value=.03
 for o in LS: o.parent=rig; o.data.specular_factor=.75
 for o in LB: o.data.specular_factor=.55
 c=camera((0,-20,0),(0,0,0),50,.5,20); c.data.sensor_fit='VERTICAL'; c.data.sensor_height=24; c.data.lens=12/math.tan(math.radians(15)); c.rotation_mode='QUATERNION'; c.data.clip_end=300

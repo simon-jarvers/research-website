@@ -16,18 +16,25 @@ flut=flut.replace("t > start(i)","echt > start(i)").replace("t > F -","echt > F 
 s=s[:i]+flut+s[j:]
 r("Math.hypot(W, H) * Q * .62","Math.hypot(hinten.width, hinten.height) * .62")
 i=s.index("  const pass = (c, nahe"); j=s.index("  karte();",i)
-s=s[:i]+"  let shot = null; for (let k = 0; k < BILDER && !shot; k++) shot = bilder[bildNr - k]?.ok ? bilder[bildNr - k] : bilder[bildNr + k]?.ok ? bilder[bildNr + k] : null; if (shot) { ch.imageSmoothingQuality = 'high'; ch.drawImage(shot, (VW - W) / 2 * Q, (VH - H) / 2 * Q, W * Q, H * Q); }\n  t = echt;"+s[j:].replace("  karte();","",1)
+s=s[:i]+"  let shot = null; for (let k = 0; k < BILDER && !shot; k++) shot = bilder[bildNr - k]?.ok ? bilder[bildNr - k] : bilder[bildNr + k]?.ok ? bilder[bildNr + k] : null; if (shot) { ch.imageSmoothingQuality = 'high'; ch.drawImage(shot.b, shot.x, shot.y, 960, 540, (VW - W) / 2 * Q, (VH - H) / 2 * Q, W * Q, H * Q); }\n  t = echt;"+s[j:].replace("  karte();","",1)
 r("/* ---------- one frame ---------- */",f"""/* ---------- rendered frames ---------- */
 const BILDER = Math.floor(ENDE * {N} + 1e-6) + 1, bilder = []; let fertig = 0;
-{{ const folge = [...Array(BILDER).keys()].sort((a, b) => (a % 8 > 0) - (b % 8 > 0) || a - b); let k = 0; // every eighth first, so the whole film can be scrubbed early
-  const naechstes = () => {{ if (k >= BILDER) return; const n = folge[k++], b = bilder[n] = new Image(), weiter = () => {{ fertig++; $('stand').textContent = fertig < BILDER ? `Loading ${{Math.round(fertig / BILDER * 100)}} %` : ''; wecke(); naechstes(); }}; b.onload = () => {{ b.ok = true; weiter(); }}; b.onerror = weiter; b.src = `f/${{String(n).padStart(3, '0')}}.webp`; }}; setTimeout(() => {{ for (let i = 0; i < 6; i++) naechstes(); }}); }}
+{{ const boegen = Math.ceil(BILDER / 9), folge = [...Array(boegen).keys()].sort((a, b) => (a % 3 > 0) - (b % 3 > 0) || a - b); let k = 0; // sheets of 3 x 3 frames, every third first, so the whole film can be scrubbed early
+  const naechstes = () => {{ if (k >= boegen) return; const n = folge[k++], b = new Image(), weiter = () => {{ fertig++; $('stand').textContent = fertig < boegen ? `Loading ${{Math.round(fertig / boegen * 100)}} %` : ''; wecke(); naechstes(); }};
+    b.onload = () => {{ for (let q = 0; q < 9 && n * 9 + q < BILDER; q++) bilder[n * 9 + q] = {{ ok: true, b, x: q % 3 * 960, y: Math.floor(q / 3) * 540 }}; weiter(); }}; b.onerror = weiter; b.src = `f/s${{String(n).padStart(2, '0')}}.webp`; }}; setTimeout(() => {{ for (let i = 0; i < 4; i++) naechstes(); }}); }}
 
 /* ---------- one frame ---------- */""")
+s+='''
+/* the control bar steps aside while the page scrolls or the film plays; moving the mouse, a tap or a key brings it back */
+{ let uhr2, sx = 0, sy = 0; const zeig = () => { document.body.classList.remove('still'); clearTimeout(uhr2); uhr2 = setTimeout(() => document.body.classList.add('still'), 3500); };
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && Math.hypot(e.screenX - sx, e.screenY - sy) > 3) zeig(); sx = e.screenX; sy = e.screenY; }); for (const n of ['click', 'keydown']) addEventListener(n, zeig);
+  addEventListener('click', e => { if (e.target.closest?.('button') && e.detail) e.target.closest('button').blur(); }); $('zeit').addEventListener('pointerup', () => $('zeit').blur()); setTimeout(zeig, 300); }
+'''
 open('vorschau/regie.js','w').write(s)
 h=open('block/index.html').read()
 h=h.replace("<title>Pralinen: Blocking</title>","<title>Pralinen: Film Preview</title>")
 i=h.index('<meta name="claude:search"'); j=h.index('>',i)+1
 h=h[:i]+'<meta name="claude:search" content="Low frame rate preview of the praline scroll film with photorealistic Blender renders. Seven vegan Christmas pralines rise out of a gift bag, open one by one beside their German or English text and drop back in. Scroll or press play to review motion, light and framing before the final render.">'+h[j:]
-h=h.replace("</style>","#pult,#auf{display:none!important}#worte{inset:auto}#stand{font-size:14px;font-weight:600}#stand:empty{display:none}\n</style>",1)
+h=h.replace("</style>","#pult,#auf{display:none!important}#worte{inset:auto}#stand{font-size:14px;font-weight:600}#stand:empty{display:none}#leiste{transition:opacity .25s,transform .25s}body.still #leiste:not(:focus-within){opacity:0;transform:translateY(12px);pointer-events:none}@media(prefers-reduced-motion:reduce){#leiste{transition:none}}\n</style>",1)
 a='<button type="button" id="sprache">'; assert a in h; h=h.replace(a,'<span id="stand" role="status"></span>'+a)
 open('vorschau/index.html','w').write(h)
