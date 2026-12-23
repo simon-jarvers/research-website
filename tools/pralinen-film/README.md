@@ -42,3 +42,9 @@ Final quality (motion blur, 40 frames per scroll unit); it can be stopped and st
     node pose.js 40 pose40.json           # add "hoch" for the portrait version
     bash nacht.sh pose40.json quer 1600 112        # landscape, stops after 112 minutes
     HOCH=1 bash nacht.sh pose40h.json hoch 800 112 # portrait 1:2
+
+The finished page (`scrollseite/`) needs no 3D library. It plays the packs from `packe.py` and moves live text along the path recorded by `spur.js`:
+
+    BLOCK=blocking node scrollseite/spur.js quer final/quer_spur.json   # and hoch
+    python packe.py quer final/f quer 74                                # and hoch
+    BLOCK=blocking python scrollseite/mach_seite.py                     # writes final/index.html; film.js and the font go next to it
