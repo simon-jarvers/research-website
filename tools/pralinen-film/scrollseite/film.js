@@ -40,7 +40,8 @@ const spuren = {}, lager_ = {};
 async function baue() {
   VW = $('buehne').clientWidth; VH = $('mass').offsetHeight; const ganz = $('buehne').clientHeight, a = VW / VH < .9 ? 'hoch' : 'quer', A = a === 'hoch' ? .5 : 16 / 9;
   // the picture fills the screen as far as at most a small strip is cut off; where it ends inside the screen it fades out
-  const passt = Math.min(VW, VH * A), fuellt = Math.max(VW, VH * A); W = Math.min(fuellt, passt * (a === 'hoch' ? 1.09 : VW / VH > A ? 1.12 : 1.05)); H = W / A;
+  const passt = Math.min(VW, VH * A), fuellt = Math.max(VW, VH * A); W = a === 'hoch' ? Math.min(VH * A, VW * 1.09) : Math.min(fuellt, passt * (VW / VH > A ? 1.12 : 1.05)); H = W / A; // upright nothing is cut off above and below: the titles sit there
+  $('worte').className = a;
   const dx = (VW - W) / 2, dy = (VH - H) / 2; Q = Math.min(devicePixelRatio || 1, (a === 'hoch' ? 800 : 1600) / W);
   grund.width = Math.ceil(VW / 4); grund.height = Math.ceil(ganz / 4); bild.width = Math.round(W * Q); bild.height = Math.round(H * Q); gemalt = '';
   Object.assign(bild.style, { width: W + 'px', height: H + 'px', left: dx + 'px', top: dy + 'px' });

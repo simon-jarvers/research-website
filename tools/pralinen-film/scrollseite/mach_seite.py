@@ -23,6 +23,7 @@ body{margin:0;color:var(--ink);background:#86b4e5;font:500 15px/1.4 "Hanken Grot
 #grund{position:absolute;inset:0;width:100%;height:100%}#bild{position:absolute}
 #worte{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 .wort{position:absolute;left:50%;top:50%;transform-origin:0 0;visibility:hidden}.wort>div{display:grid;gap:16px;transform:translateY(-50%)}
+.hoch .wort:first-child>div,.hoch .wort:last-child>div{translate:0 16px}
 html[lang=de] .wort [lang=en],html[lang=en] .wort [lang=de]{display:none}
 .wort h1,.wort h2,.wort p{margin:0}.wort h1,.wort h2{font-size:62px;font-weight:750;letter-spacing:-.035em;line-height:.96;text-wrap:balance}.wort p{font-size:20px;line-height:1.4;text-wrap:pretty}.wort h1{white-space:pre-line}.wort h1~p{line-height:1.05}.wort .klein{font-size:17px}
 #leiste{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;transition:opacity .25s}
