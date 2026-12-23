@@ -6,7 +6,8 @@ ziel=sys.argv[1]; t0=time.time(); D='live/roh/'
 bpy.ops.wm.open_mainfile(filepath='film/bau.blend'); ob=bpy.data.objects; I={p['root']:p for p in json.load(open('film/bau.json'))['P']}; s=bpy.context.scene
 ZU=dict(schnitt1=('maracuja',0),schnitt2=('maracuja',2),mango=('maracuja',4),frucht=('maracuja',5),scheibe=('maracuja',1),zucker1=('maracuja',8),zucker2=('maracuja',9),zucker3=('maracuja',10),bohne1=('kaffee',3),bohne2=('kaffee',4),beere1=('himbeer',0),beere2=('himbeer',2),stueck1=('himbeer',5),stueck2=('himbeer',6),nuss=('nougat',0),kern1=('nougat',1),kern2=('nougat',3),nussschale=('nougat',2),mandel1=('mandel',0),mandel2=('mandel',1),pist1=('pistazie',0),pist2=('pistazie',2),pist3=('pistazie',1))
 netze=lambda n:[o.name for o in ob[n].children_recursive if o.type=='MESH']
-if ziel in ZU: name,j=ZU[ziel]; wurzel=I[name]['zu'][j][0]; teile=netze(wurzel); art='z'; gr=1024 if ziel.startswith('schnitt') else 768
+if ziel=='krokant': name,art,gr='nougat','z',512; teile=[n for n in netze(I[name]['H']) if n.startswith('top')]; wurzel=teile[0]  # the topping of the nougat praline as a loose piece
+elif ziel in ZU: name,j=ZU[ziel]; wurzel=I[name]['zu'][j][0]; teile=netze(wurzel); art='z'; gr=1024 if ziel.startswith('schnitt') else 768
 else:
     name,art=ziel.rsplit('_',1); p=I[name]; gr=1024 if art=='zu' else 1536
     if art=='zu': wurzel=p['root']; teile=[p['ganz']]+[n for k in('H','V') for n in netze(p[k]) if n not in p['halb']]

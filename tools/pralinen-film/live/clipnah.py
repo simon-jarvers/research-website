@@ -7,9 +7,9 @@ def band(a):
 def rot(ax,w): c,s=np.cos(w),np.sin(w); return np.array({'x':[[1,0,0],[0,c,-s],[0,s,c]],'y':[[c,0,s],[0,1,0],[-s,0,c]],'z':[[c,-s,0],[s,c,0],[0,0,1]]}[ax])
 def lauf(u,quer,Z,K,EX):
     m=np.clip((u-.27)/.39,0,1); LA=.70; x=min(1,m*m/(m+.07)/(LA*LA/(LA+.07))); y=np.clip((m-LA)/(1-LA),0,1); aus=1-(1-y)**2; e=x**EX; v=np.clip((x-.16)/.84,0,1); vor=K*(1-(1-x)**3)*(1-x)
-    p=np.array([Z[0]*(e+.09*aus)-np.sin(RZ)*vor,Z[1]*e+np.cos(RZ)*vor,.24+5.38*(1-x*x)+4.4*x*(1-x)*S(.05,.4,x)]); M=rot('z',RZ+1.3*S(.1,1,x)+.25*aus)@rot('y',-TILT*(1-x)+.75*np.sin(np.pi*v))@rot('x',.04*(1-x)-np.pi*2.5*(.35*v+.65*v*v)); return p,M,x
+    p=np.array([Z[0]*(e+.09*aus)-np.sin(RZ)*vor,Z[1]*e+np.cos(RZ)*vor,.24+5.38*(1-x*x)+4.4*x*(1-x)*S(.05,.4,x)]); M=rot('z',RZ-.82*S(.1,1,x)+.25*aus)@rot('y',-TILT*(1-x)+.75*np.sin(np.pi*v))@rot('x',.04*(1-x)-np.pi*2.5*(.35*v+.65*v*v)); return p,M,x
 if __name__=='__main__':
-    for n,quer,Z,K,EX in(('quer',1,(5.3,.6),2.25,1.4),('hoch',0,(3.45,-2.2),1.55,1.25)):
+    for n,quer,Z,K,EX in(('quer',1,(5.3,.6),2.5,1.4),('hoch',0,(3.45,-2.2),3,1.25)):
         o=[]
         for u in np.r_[np.arange(.10,.42,.012),np.arange(.42,.67,.03)]:
             p,M,x=lauf(u,quer,Z,K,EX); F=A+(B-A)*(.13*S(.30,.43,u)+.87*S(.40,.63,u)); l=(F-p)@M; l=l[(abs(l)<1.3).all(1)]; b=band(S(.12,.29,u)); D_=np.linalg.norm(l[:,None,:2]-b[None],axis=2); d=np.where(abs(l[:,2:3]-.06*L[None])<.255,D_,9).min(1) if len(l) else np.array([9.])
