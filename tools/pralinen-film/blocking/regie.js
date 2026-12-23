@@ -127,7 +127,7 @@ function zeichne() {
     // calm opening: a crack, then both halves drift apart and the front one turns its face to us
     const spalt = st(0, .22, oeffnen), dr = st(.10, 1, oeffnen), s = w.s, G = w.gap * (p.rund ? 1 : .95); e1.set(lerp(.34, p.rund ? .20 : .36, dr), (quer ? -w.s * .19 : 0) + lerp(-1.1, 0, st(ti - .3, ti + .24, t)) + .10 - (t - ti - .5) * .22, 0); q3.setFromEuler(e1).multiply(q1.setFromAxisAngle(ACHSY, Math.PI / 2)); p.root.quaternion.slerp(q3, fokus);
     // in the praline's own frame its cut faces +-z, and the praline itself is turned by a quarter: -z is left, +z is right, -x is nearer
-    const po = POSE[i], dreh = .10 * dr + .90 * st(.12, 1, oeffnen), gap = (.05 * spalt + po.g * dr) * G, tief = p.rund ? .97 : i === 5 ? 1.3 : .95, eng = quer ? 1 : .7;
+    const po = POSE[i], dreh = .10 * dr + .90 * st(.12, 1, oeffnen), gap = (.05 * spalt + po.g * dr) * G, tief = p.rund ? .97 : i === 5 ? 1.3 : .95, eng = quer ? 1 : .84;
     for (const [o, sg, [a0, k, n, h, v]] of [[p.hinten, -1, po.l], [p.vorne, 1, po.r]]) { // hinge at the far edge: turn about it, then lean and tip
       const a = a0 * dreh * lerp(1.15, 1, w.turn), aus2 = Math.sin(a) * tief * lerp(1, G, dr) + gap / 2 + (.06 + .5 * Math.max(0, .85 - a0)) * dr;
       o.position.set(tief * (1 - Math.cos(a)) * .8 - v * dr, h * dr * (quer ? 1 : 1.3), sg * aus2 * lerp(1, eng, dr)); q1.setFromAxisAngle(ACHSX, sg * k * dr); q2.setFromAxisAngle(ACHSZ, n * dr); q1.multiply(q2); q2.setFromAxisAngle(ACHSY, sg * a); o.quaternion.copy(q1).multiply(q2); }
