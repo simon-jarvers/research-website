@@ -2,6 +2,7 @@
 <html lang="de" class="ohne">
   <head>
     <meta charset="utf-8" />
+    <link rel="modulepreload" href="3d/alle.min.js" />
     <title>Vegane handgemachte Pralinen · Weihnachten 2026</title>
     <meta name="description" content="Vegane handgemachte Pralinen, Weihnachten 2026: Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und Marzipan." />
     <meta name="robots" content="noindex, nofollow" />
@@ -98,8 +99,52 @@
         inset: 0;
         margin: 0;
         display: grid;
+        place-content: center;
         place-items: center;
+        gap: 16px;
+        z-index: 3;
         font-weight: 650;
+      }
+      #warte p {
+        margin: 0;
+      }
+      #balken {
+        width: min(240px, 60vw);
+        height: 6px;
+        border-radius: 3px;
+        overflow: hidden;
+        background: rgb(255 255 255 / 0.6);
+      }
+      #balken::before {
+        content: "";
+        display: block;
+        height: 100%;
+        border-radius: inherit;
+        background: #241812;
+        transform: scaleX(var(--x, 0));
+        transform-origin: left;
+        transition: transform 0.3s;
+      }
+      :is(#warte, #nochmal) button {
+        min-height: 44px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 22px;
+        background: rgb(255 255 255 / 0.85);
+        color: inherit;
+        font: inherit;
+        cursor: pointer;
+      }
+      #nochmal {
+        display: none;
+        text-align: center;
+      }
+      .ohne.nochmal #nochmal {
+        display: block;
+        margin: 0 0 56px;
+      }
+      body:not(.da) :is(#leiste, #punkte) {
+        visibility: hidden;
       }
       .da #warte {
         display: none;
@@ -127,8 +172,8 @@
       .hoch .wort:last-child > div {
         translate: 0 16px;
       }
-      html[lang="de"] :is(.wort, #punkte, #leiste a, #sorten) [lang="en"],
-      html[lang="en"] :is(.wort, #punkte, #leiste a, #sorten) [lang="de"] {
+      html[lang="de"] :is(.wort, #warte, #punkte, #leiste a, #sorten) [lang="en"],
+      html[lang="en"] :is(.wort, #warte, #punkte, #leiste a, #sorten) [lang="de"] {
         display: none;
       }
       .wort h1,
@@ -435,9 +480,23 @@
         const c = document.documentElement.classList;
         c.remove("ohne");
         document.documentElement.lang = "de"; // German first, whatever the browser or a surrounding page says
-        const aus = () => document.body?.classList.contains("da") || c.add("ohne");
-        addEventListener("error", (e) => (e.target === window || e.target.tagName === "SCRIPT") && aus(), true);
-        addEventListener("unhandledrejection", aus);
+        let weit = 0;
+        self.laden = {
+          abbruch: new AbortController(),
+          stand(x) {
+            weit = Math.max(weit, Math.min(x, 1)); // a repeated download never moves the bar back
+            const b = document.getElementById("balken");
+            b.style.setProperty("--x", weit);
+            b.setAttribute("aria-valuenow", Math.round(weit * 100));
+          },
+          aus() {
+            if (document.body.classList.contains("da") || c.contains("ohne")) return;
+            self.laden.abbruch.abort();
+            c.add("ohne", "nochmal");
+          },
+        };
+        // only errors of the scene itself count, not those of browser extensions and the like
+        addEventListener("error", (e) => /alle\.min\.js/.test(e.filename) && self.laden.aus());
       }
     </script>
   </head>
@@ -447,7 +506,11 @@
       <div id="buehne">
         <div id="grund"></div>
         <canvas id="bild" role="img" aria-label="Pralinen, die sich beim Scrollen öffnen"></canvas>
-        <p id="warte">Pralinen werden geladen</p>
+        <div id="warte">
+          <p><span lang="de">3D-Szene wird geladen</span><span lang="en">Loading the 3D scene</span></p>
+          <div id="balken" role="progressbar" aria-label="3D" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+          <button type="button" onclick="laden.aus()"><span lang="de">Nur Fotos ansehen</span><span lang="en">Just show the photos</span></button>
+        </div>
         <div id="worte">
           <section class="wort">
             <div lang="de">
@@ -547,6 +610,9 @@
       </div>
     </main>
     <section id="sorten" aria-labelledby="alle-sorten">
+      <p id="nochmal">
+        <button type="button" onclick="location.reload()"><span lang="de">3D-Szene laden</span><span lang="en">Load the 3D scene</span></button>
+      </p>
       <h2 id="alle-sorten"><span lang="de">Alle Sorten</span><span lang="en">All varieties</span></h2>
       <p>
         <span lang="de">In jeder Tüte sind sechs Pralinen, darunter eine der beiden Marzipansorten.</span
@@ -697,6 +763,9 @@
         ["#d3e6fa", "#86b4e5"],
       ];
     </script>
-    <script type="module" src="3d/alle.min.js"></script>
+    <script>
+      laden.stand(0.05);
+      import("./3d/alle.min.js").catch(laden.aus);
+    </script>
   </body>
 </html>
