@@ -434,6 +434,7 @@
       {
         const c = document.documentElement.classList;
         c.remove("ohne");
+        document.documentElement.lang = "de"; // German first, whatever the browser or a surrounding page says
         const aus = () => document.body?.classList.contains("da") || c.add("ohne");
         addEventListener("error", (e) => (e.target === window || e.target.tagName === "SCRIPT") && aus(), true);
         addEventListener("unhandledrejection", aus);
