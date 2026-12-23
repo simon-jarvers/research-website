@@ -5,7 +5,9 @@ import { RectAreaLightTexturesLib } from 'three/addons/lights/RectAreaLightTextu
 const $ = i => document.getElementById(i), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, u) => a + (b - a) * u, st = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); }, V = (x, y, z) => new T.Vector3(x, y, z);
 const Z = new URLSearchParams(location.search), JE = 40, LETZT = 426, ENDE = 10.65, T0 = 1.9, F = 8.9, N = 7, start = i => T0 + i;
 const hole = async (u, art) => { for (let v = 0; ; v++) try { const r = await fetch(u); if (!r.ok) throw Error(u + ' ' + r.status); return await r[art](); } catch (e) { if (v > 3) throw e; await new Promise(f => setTimeout(f, 500 * 2 ** v)); } };
-const [S, basis] = await Promise.all([hole('szene.json', 'json'), hole('m/basis.bin', 'arrayBuffer')]), lut = new Uint8Array(basis, S.netze.lut, 33 ** 3 * 4);
+// phones and tablets get pictures a quarter the size, fewer shadow samples and a calmer resolution: far less memory and heat, hardly visible on a small screen
+const KL = Z.has('klein') || !Z.has('gross') && matchMedia('(hover: none) and (pointer: coarse)').matches, ORDNER = KL ? 'k/' : 'm/';
+const [S, basis] = await Promise.all([hole(KL ? 'szene_k.json' : 'szene.json', 'json'), hole(ORDNER + 'basis.bin', 'arrayBuffer')]), lut = new Uint8Array(basis, S.netze.lut, 33 ** 3 * 4);
 
 const ren = new T.WebGLRenderer({ canvas: $('bild'), antialias: true, alpha: true, powerPreference: 'high-performance' }); ren.setClearColor(0, 0); ren.toneMapping = T.NoToneMapping;
 RectAreaLightTexturesLib.init(); for (const k of ['LTC_FLOAT_1', 'LTC_FLOAT_2', 'LTC_HALF_1', 'LTC_HALF_2']) T.UniformsLib[k] = RectAreaLightTexturesLib[k];
@@ -13,10 +15,10 @@ const szene = new T.Scene(), kam = new T.PerspectiveCamera(30, 1, .5, 160);
 
 /* ---------- light: Blender's two area lamps and its grey surroundings ---------- */
 const rig = new T.Group(); szene.add(rig);
-{ const e = new T.Scene(); e.background = new T.Color(.252, .250, .2475); szene.environment = new T.PMREMGenerator(ren).fromScene(e).texture; }
+const RAUM = 'vec3(.252, .250, .2475)'; // the grey room is the same from all sides, so it is a number and needs no picture
 const LAMPEN = [[V(9, 12, 5), 11, 11, 1500 * 1.35, [.97, .985, 1]], [V(-10, 2.2, 8), 2.6, 3.4, 1150 * 1.35, [1, .965, .91]]].map(([p, w, h, P, c]) => { const l = new T.RectAreaLight(new T.Color(...c), P / (Math.PI * w * h), w, h); l.position.copy(p); l.lookAt(0, 0, 0); rig.add(l); l.staerke = l.intensity; return l; });
 // soft shadows: one depth picture per lamp, blurred more the further away the thing is that throws it
-const G = 512, WEIT = 5.2, schatten = LAMPEN.map((l, i) => { const z = new T.WebGLRenderTarget(G, G, { depthTexture: new T.DepthTexture(G, G, T.UnsignedIntType), colorWrite: false }), k = new T.OrthographicCamera(-WEIT, WEIT, WEIT, -WEIT, 1, 40); z.depthTexture.minFilter = z.depthTexture.magFilter = T.NearestFilter; k.up.set(0, 1, 0); return { z, k, m: new T.Matrix4(), gr: [.5 * 11 / 15.8, .5 * 3 / 13][i] }; });
+const G = KL ? 384 : 512, WEIT = 5.2, schatten = LAMPEN.map((l, i) => { const z = new T.WebGLRenderTarget(G, G, { depthTexture: new T.DepthTexture(G, G, T.UnsignedIntType), colorWrite: false }), k = new T.OrthographicCamera(-WEIT, WEIT, WEIT, -WEIT, 1, 40); z.depthTexture.minFilter = z.depthTexture.magFilter = T.NearestFilter; k.up.set(0, 1, 0); return { z, k, m: new T.Matrix4(), gr: [.5 * 11 / 15.8, .5 * 3 / 13][i] }; });
 const tiefe = new T.MeshBasicMaterial({ colorWrite: false, side: T.DoubleSide });
 const t3 = new T.Data3DTexture(lut, 33, 33, 33); t3.format = T.RGBAFormat; t3.minFilter = t3.magFilter = T.LinearFilter; t3.wrapS = t3.wrapT = t3.wrapR = T.ClampToEdgeWrapping; t3.unpackAlignment = 1; t3.needsUpdate = true;
 const U = { tabelle: { value: t3 }, sm0: { value: schatten[0].z.depthTexture }, sm1: { value: schatten[1].z.depthTexture }, sM: { value: schatten.map(s => s.m) }, sG: { value: schatten.map(s => s.gr) }, sK: { value: 1 }, hell: { value: 1 } };
@@ -25,9 +27,9 @@ uniform highp sampler3D tabelle; uniform highp sampler2D sm0, sm1; uniform mat4 
 vec2 kreis(int i, float d, float n){ float r = sqrt((float(i) + .5) / n), a = float(i) * 2.399963 + d; return r * vec2(cos(a), sin(a)); }
 float lichtweg(highp sampler2D s, mat4 M, float gr){ vec3 p = (M * vec4(vWelt + normalize(vWN) * .035, 1.)).xyz; if (any(greaterThan(abs(p - .5), vec3(.499)))) return 1.;
   float d = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))) * 6.2831, lang = 39. * sK, breit = ${(2 * WEIT).toFixed(2)} * sK, z = 0., n = 0.;
-  for (int i = 0; i < 8; i++) { float q = texture(s, p.xy + kreis(i, d, 8.) * gr * 1.1 / breit).r; if (q < p.z - .0006) { z += q; n++; } }
+  for (int i = 0; i < ${KL ? 5 : 8}; i++) { float q = texture(s, p.xy + kreis(i, d, ${KL ? '5.' : '8.'}) * gr * 1.1 / breit).r; if (q < p.z - .0006) { z += q; n++; } }
   if (n < .5) return 1.; float r = clamp((p.z - z / n) * lang * gr, .03, 1.1) / breit, l = 0.;
-  for (int i = 0; i < 18; i++) { vec2 k = kreis(i, d, 18.) * r; l += step(p.z - .0006 - length(k) * breit / lang * .35, texture(s, p.xy + k).r); } return l / 18.; }
+  for (int i = 0; i < ${KL ? 10 : 18}; i++) { vec2 k = kreis(i, d, ${KL ? '10.' : '18.'}) * r; l += step(p.z - .0006 - length(k) * breit / lang * .35, texture(s, p.xy + k).r); } return l / ${KL ? '10.' : '18.'}; }
 vec3 bildlook(vec3 c){ vec3 x = (log2(max(c * hell, vec3(1e-6))) + 11.) / 18.; return texture(tabelle, (clamp(x, 0., 1.) * 32. + .5) / 33.).rgb; }
 `;
 const rechteck = T.ShaderChunk.lights_fragment_begin.replace(/RE_Direct_RectArea\( rectAreaLight,/, 'rectAreaLight.color *= UNROLLED_LOOP_INDEX == 0 ? licht0 : licht1;\n\t\tRE_Direct_RectArea( rectAreaLight,');
@@ -43,6 +45,7 @@ function stoff(o, glanz, seite = 0, riss = null) { // glanz: smooth parts (choco
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n{ float g = ${glanz ? '1. - smoothstep(.44, .52, roughnessFactor)' : '.4'}; material.clearcoat *= g; float k = mix(${glanz ? 'mix(1.05, .4, smoothstep(.6, .75, roughnessFactor))' : '.8'}, .92, g) * .8;${glanz === 'nass' ? ' k *= 1. - .62 * smoothstep(.06, .14, diffuseColor.r) * smoothstep(.22, .25, roughnessFactor);' : ''} material.specularColorBlended *= k; material.specularF90 *= k; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n#ifdef USE_NORMALMAP_OBJECTSPACE\n${glanz ? '{ float g = smoothstep(.44, .5, roughnessFactor) * (1. - smoothstep(.6, .7, roughnessFactor)); normal = normalize(mix(normalize(vNormal), normal, 1. + .45 * g)); }' : ''}\n#endif`)
       .replace('#include <lights_fragment_begin>', 'float licht0 = lichtweg(sm0, sM[0], sG[0]);\n#if NUM_RECT_AREA_LIGHTS > 1\nfloat licht1 = lichtweg(sm1, sM[1], sG[1]);\n#else\nfloat licht1 = 1.;\n#endif\n' + rechteck)
+      .replace('#include <lights_fragment_maps>', `irradiance += PI * ${RAUM}; radiance += ${RAUM};\n#ifdef USE_CLEARCOAT\nclearcoatRadiance += ${RAUM};\n#endif`)
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = bildlook(gl_FragColor.rgb);').replace('#include <colorspace_fragment>', '');
     if (seite) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOrt; uniform vec3 lo; uniform float gw;').replace('vWelt =', 'vOrt = lo + position * gw; gl_Position.z -= .00007 * gl_Position.w; vWelt ='); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + RISS).replace('void main() {', 'void main() {\nhaut();'); } };
   m.customProgramCacheKey = () => 'p' + glanz + !!seite; return m;
@@ -50,14 +53,14 @@ function stoff(o, glanz, seite = 0, riss = null) { // glanz: smooth parts (choco
 
 
 /* ---------- models ---------- */
-const anis = Math.min(8, ren.capabilities.getMaxAnisotropy());
+const anis = Math.min(KL ? 4 : 8, ren.capabilities.getMaxAnisotropy());
 const attr = (g, n, a, k) => g.setAttribute(n, new T.BufferAttribute(a, k, true));
 function netz(e, b, teil) { const g = new T.BufferGeometry(); attr(g, 'position', new Uint16Array(b, e.v, e.n * 4), 4); attr(g, 'normal', new Int8Array(b, e.nn, e.n * 4), 4); attr(g, 'uv', new Uint16Array(b, e.uv, e.n * 2), 2);
   g.setIndex(new T.BufferAttribute(e.k === 2 ? new Uint16Array(b, e.f, e.i) : new Uint32Array(b, e.f, e.i), 1)); if (teil) g.setDrawRange(...teil); return g; }
 // The numbers are packed as 0..1; this node unpacks them. zUp turns Blender's z-up into y-up.
 const huelle = (e, o) => { const h = new T.Group(); o.frustumCulled = false; o.position.set(...e.lo); o.scale.setScalar(e.w); h.add(o); return h; }, koerper = (e, g, m) => huelle(e, new T.Mesh(g, m));
 const zUp = o => { o.rotation.x = -Math.PI / 2; return o; }, gruppe = (...o) => { const g = new T.Group(); g.add(...o); return g; };
-const vorrat = new Map(), blob = n => { let p = vorrat.get(n); if (!p) vorrat.set(n, p = hole('m/' + n, 'arrayBuffer')); return p; };
+const vorrat = new Map(), blob = n => { let p = vorrat.get(n); if (!p) { vorrat.set(n, p = hole((/quer|hoch/.test(n) ? 'm/' : ORDNER) + n, 'arrayBuffer')); p.then(() => { da_.add(n); wecke(); }, () => vorrat.delete(n)); } return p; }, da_ = new Set(['basis.bin']);
 const wo = {}; for (const [k, v] of Object.entries(S.bilder)) wo[k] = ['basis', ...v]; for (const e of S.sorten) for (const [k, v] of Object.entries(e.bilder)) wo[k] = [e.name, ...v]; vorrat.set('basis.bin', Promise.resolve(basis)); // where each picture lies inside the files
 async function stueck(n) { const [f, a, l] = wo[n]; return new Blob([new Uint8Array(await blob(f + '.bin'), a, l)], { type: n.endsWith('avif') ? 'image/avif' : 'image/webp' }); }
 async function bild(n, farbe) { const b = await createImageBitmap(await stueck(n), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new T.Texture(b); t.flipY = false; t.colorSpace = farbe ? T.SRGBColorSpace : T.NoColorSpace; t.anisotropy = anis; t.needsUpdate = true; await luft(); ren.initTexture(t); t.onUpdate = null; b.close(); return t; }
@@ -72,13 +75,20 @@ async function grundform(p) { const f = await flaeche(p.e.name + '_zu'); p.fl = 
 const schoko = stoff({ color: new T.Color(.028, .010, .0052), roughness: .38 }, true), zufall = s => () => ((s = s * 16807 % 2147483647) - 1) / 2147483646, NS = 7;
 const splitter = [...Array(NS)].map((_, i) => gruppe(koerper(S.netze.splitter, netz(S.netze.splitter, basis, S.netze.splitter.teil[i % 6]), schoko))), streu = gruppe(...splitter); szene.add(streu);
 // the two halves and the ingredients of one variety: fetched early, on the graphics chip only while they are near
-async function lade(p) { if (p.halb || p.laedt || !p.e.da || !p.ganz) return; p.laedt = true; try { const n = p.e.netze, b = await blob(p.e.name + '.bin'), geo = [], mat = [], tex = [], M = (g, m) => { geo.push(g); mat.push(m); return [g, m]; }, bau = {};
+async function lade(p) { if (p.halb || p.laedt || !p.e.da || !p.ganz) return; p.laedt = true; const geo = [], mat = [], tex = [], stand = leben; try { const n = p.e.netze, b = await blob(p.e.name + '.bin'), M = (g, m) => { geo.push(g); mat.push(m); return [g, m]; }, bau = {};
     for (const k of Object.keys(n)) { const halb = k === 'h' || k === 'v', f = await flaeche(halb ? `${p.e.name}_${k}` : k); tex.push(f.map, f.normalMap, f.roughnessMap); bau[k] = M(netz(n[k], b), stoff(f, halb && (p.i === 1 || p.i === 3) ? 'nass' : halb)); }
     const gh = p.g.clone(); gh.setDrawRange(0, p.n.ganz); const haut = [1, -1].map(x => { const [g, m] = M(gh, stoff(p.fl, true, x, p.riss)), o = zUp(koerper(p.n, g, m)); o.children[0].layers.set(1); return o; }); // the skin throws no shadow of its own
     const H = gruppe(zUp(koerper(n.h, ...bau.h)), haut[0]), HV = gruppe(zUp(koerper(n.v, ...bau.v)), haut[1]), zu = S.quer.ruhe[p.i].zu.map(([m]) => { const g = koerper(n[m], ...bau[m]); g.rotation.order = 'ZYX'; return g; }), feld = gruppe(...zu);
-    p.root.add(H, HV); szene.add(feld); feld.visible = H.visible = HV.visible = false; p.halb = { H, HV, haut, zu, feld, weg() { p.root.remove(H, HV); szene.remove(feld); geo.forEach(g => g.dispose()); mat.forEach(m => m.dispose()); tex.forEach(t => t.dispose()); } }; if (ren.compileAsync) { H.visible = HV.visible = feld.visible = true; await ren.compileAsync(p.root, kam, szene); await ren.compileAsync(feld, kam, szene); }
-  } catch (e) { console.error(e); } p.laedt = false; neu = true; wecke(); }
-let reihe = false; async function pflege() { if (reihe) return; reihe = true; for (;;) { const x = clamp(t - T0, -.4, N - .5), soll = P.filter(p => p.ganz && p.e.da && !p.halb && Math.abs(p.i + .5 - x) < 1.45).sort((a, b) => Math.abs(a.i + .5 - x) - Math.abs(b.i + .5 - x))[0]; for (const p of P) if (p.halb && Math.abs(p.i + .5 - x) > 1.75) { p.halb.weg(); p.halb = null; p.auf = 0; } if (!soll) break; await lade(soll); if (!soll.halb) break; } reihe = false; }
+    p.root.add(H, HV); szene.add(feld); feld.visible = H.visible = HV.visible = false; p.halb = { H, HV, haut, zu, feld, weg() { p.root.remove(H, HV); szene.remove(feld); geo.forEach(g => g.dispose()); mat.forEach(m => m.dispose()); tex.forEach(t => t.dispose()); } }; if (ren.compileAsync) { H.visible = HV.visible = feld.visible = true; await Promise.race([ren.compileAsync(p.root, kam, szene).then(() => ren.compileAsync(feld, kam, szene)), new Promise(r => setTimeout(r, 2500))]); }
+    if (stand !== leben) throw Error('graphics were reset');
+  } catch (e) { console.warn(p.e.name, e.message); if (p.halb) p.halb.weg(); else [...geo, ...mat, ...tex].forEach(x => x.dispose()); p.halb = null; p.pause = performance.now() + 1200; setTimeout(wecke, 1300); } p.laedt = false; neu = true; wecke(); }
+// the nearest variety first; if its file is still on the way, another one that is already here does not have to wait for it
+let reihe = false, leben = 0; async function pflege() { if (reihe || weg_) return; reihe = true; try { for (;;) { const x = clamp(t - T0, -.4, N - .5), ab = p => Math.abs(p.i + .5 - x), da = p => da_.has(p.e.name + '.bin');
+    for (const p of P) if (p.halb && ab(p) > 1.75) { p.halb.weg(); p.halb = null; p.auf = 0; }
+    const nah = P.filter(p => p.ganz && p.e.da && !p.halb && ab(p) < 1.45 && !(p.pause > performance.now())).sort((a, b) => ab(a) - ab(b)); if (nah[0] && !da(nah[0])) blob(nah[0].e.name + '.bin').catch(() => {}); const soll = nah.find(da); if (!soll) break; await lade(soll); } } finally { reihe = false; } }
+// a phone may take the graphics memory away (many tabs, another app): everything is then built again from the files already here
+let weg_ = false; $('bild').addEventListener('webglcontextlost', e => { e.preventDefault(); weg_ = true; leben++; $('bild').style.opacity = 0; });
+$('bild').addEventListener('webglcontextrestored', async () => { leben++; const L = leben; for (const p of P) { if (p.halb) p.halb.weg(); p.halb = null; p.auf = 0; p.pause = 0; } weg_ = false; for (const p of P) { if (L !== leben) return; const f = await flaeche(p.e.name + '_zu'); Object.assign(p.fl, f); Object.assign(p.ganz.children[0].material, f); neu = true; wecke(); } $('bild').style.opacity = ''; neu = true; wecke(); });
 
 /* ---------- the bag: clear film that mirrors the window, and its gold clip ---------- */
 const SPIEGEL = `uniform float wb;
@@ -164,22 +174,26 @@ function zeichneSchatten() { szene.overrideMaterial = tiefe; schatten.forEach((s
 const grund = $('grund'), g = grund.getContext('2d'), worte = [...document.querySelectorAll('.wort')]; let gAlt = '';
 function verlauf([a, c]) { const x = grund.width / 2, y = VH / 8, v = g.createRadialGradient(x, y, 0, x, y, Math.hypot(grund.width, grund.height) * .62); v.addColorStop(0, a); v.addColorStop(1, c); return v; }
 function zeichne(dt = 0) {
-  if (!bahnen[art]) return; const x = clamp(t * JE, 0, LETZT), spur = S[art].spur; let n = 0; for (let i = 0; i < N; i++) if (t > start(i) - .06) n = i + 1; if (t > F - .02) n = 8; const f = n ? clamp((t - (n > 7 ? F - .02 : start(n - 1) - .06)) / .32) : 1, gk = `${n} ${f} ${grund.width} ${grund.height}`;
+  if (!bahnen[art] || weg_) return; const x = clamp(t * JE, 0, LETZT), spur = S[art].spur; let n = 0; for (let i = 0; i < N; i++) if (t > start(i) - .06) n = i + 1; if (t > F - .02) n = 8; const f = n ? clamp((t - (n > 7 ? F - .02 : start(n - 1) - .06)) / .32) : 1, gk = `${n} ${f} ${grund.width} ${grund.height}`;
   if (gk !== gAlt) { gAlt = gk; g.fillStyle = verlauf(FARBEN[f < 1 ? n - 1 : n]); g.fillRect(0, 0, grund.width, grund.height);
     if (f < 1) { const r = Math.round(x), m = spur.mitte[r] ?? spur.mitte[r + 1] ?? spur.mitte[r - 1] ?? [.5, .5]; g.save(); g.beginPath(); g.arc(((VW - W) / 2 + m[0] * W) / 4, ((VH - HH) / 2 + m[1] * HH) / 4, Math.hypot(grund.width, grund.height) * 1.2 * f * f * (3 - 2 * f), 0, 7); g.clip(); g.fillStyle = verlauf(FARBEN[n]); g.fillRect(0, 0, grund.width, grund.height); g.restore(); } }
   stelle(dt); szene.updateMatrixWorld(); zeichneSchatten(); ren.render(szene, kam); pflege();
   document.body.classList.toggle('mitten', t > T0 - .3 && t < F + .15); const wo_ = clamp(Math.floor(t - T0 + .06), 0, N - 1); punkte.forEach((b, i) => b.toggleAttribute('aria-current', i === wo_));
   const k = Math.floor(x), u = x - k; worte.forEach((e, i) => { const s = spur.worte[i], p = k - s.ab, M = s.m[p], N = s.m[p + 1] ?? M, o = M ? lerp(s.o[p], s.o[p + 1] ?? (k < LETZT ? 0 : s.o[p]), u) : 0; if (o > .01) { e.style.transform = `matrix3d(${M.map((v, j) => lerp(v, N[j], u).toFixed(6))})`; e.style.opacity = o; e.style.visibility = 'visible'; } else e.style.visibility = 'hidden'; });
 }
+let gebaut = '';
 async function baue() {
+  const mass_ = [$('buehne').clientWidth, $('mass').offsetHeight, $('buehne').clientHeight, devicePixelRatio, guete].join(); if (mass_ === gebaut) return; gebaut = mass_; gAlt = ''; // a phone's address bar reports a new size although nothing changed; after a real change the background is painted again
   VW = $('buehne').clientWidth; VH = $('mass').offsetHeight; const ganz = $('buehne').clientHeight; art = VW / VH < .9 ? 'hoch' : 'quer'; const a = art === 'hoch' ? .5 : 16 / 9; W = art === 'hoch' ? Math.min(VH * a, VW * 1.09) : Math.min(Math.max(VW, VH * a), Math.min(VW, VH * a) * (VW / VH > a ? 1.12 : 1.05)); HH = W / a;
-  grund.width = Math.ceil(VW / 4); grund.height = Math.ceil(ganz / 4); Q = Math.min(devicePixelRatio || 1, 2) * guete; if (VW * ganz * Q * Q > 5e6) Q = Math.sqrt(5e6 / VW / ganz);
+  grund.width = Math.ceil(VW / 4); grund.height = Math.ceil(ganz / 4); const viel = KL ? 1.5e6 : 5e6; Q = Math.min(devicePixelRatio || 1, KL ? 1.75 : 2); if (VW * ganz * Q * Q > viel) Q = Math.sqrt(viel / VW / ganz); Q *= guete;
   ren.setPixelRatio(1); ren.setSize(Math.round(VW * Q), Math.round(ganz * Q), false); kam.fov = 2 * Math.atan(Math.tan(Math.PI / 12) * VH / HH) * 180 / Math.PI; kam.aspect = VW / VH; if (ganz !== VH) kam.setViewOffset(VW, VH, 0, 0, VW, ganz); else kam.clearViewOffset(); kam.updateProjectionMatrix(); // behind a phone's address bar the picture simply goes on
   const b = $('worte').style, k = HH / 900; b.width = (art === 'hoch' ? 450 : 1600) + 'px'; b.height = '900px'; b.transform = `translate(${(VW - W) / 2}px,${(VH - HH) / 2}px) scale(${k})`; b.perspective = S[art].spur.persp + 'px'; $('worte').className = art; worte.forEach((e, i) => e.style.width = S[art].spur.breite[i] + 'px'); await bahn(art); neu = true; wecke();
 }
 
 /* ---------- running ---------- */
 const strecke = () => $('film').offsetHeight - $('buehne').offsetHeight, geh = x => scrollTo(0, clamp(x / ENDE) * strecke()), ruhig = matchMedia('(prefers-reduced-motion:reduce)');
+// Slow phone: a little less resolution. If that does not help (a phone in battery saver only ever draws 30 pictures a second), it goes back and stays.
+let abschnitt = -2, wunsch = 0, probeLauf = 0, vorher = 0, fertig = Z.has('fest'); function tempoCheck(m) { if (fertig || wunsch || reihe) return; if (probeLauf) { if (--probeLauf) return; if (m > vorher * .9) { wunsch = Math.min(1, guete / .82); fertig = true; return; } } if (m > 24 && guete > .6) { vorher = m; wunsch = guete * .82; } }
 let laeuft = false, uhr = 0, neu = false, spielt = false; const zeiten = [];
 function wecke() { if (!laeuft) { laeuft = true; uhr = 0; requestAnimationFrame(takt); } }
 function takt(ms) { const roh = uhr ? ms - uhr : 0, dt = Math.min(.05, roh / 1000 || 1 / 60); uhr = ms;
@@ -189,7 +203,8 @@ function takt(ms) { const roh = uhr ? ms - uhr : 0, dt = Math.min(.05, roh / 100
     if (heim) { zug[0] = ((zug[0] + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; zug = zug.map(x => Math.abs(x) < .0005 ? 0 : x * Math.exp(-dt * 3.5)); tempo = [0, 0]; if (!zug[0] && !zug[1]) heim = false; }
     zug[1] = clamp(zug[1], -1.2, 1.2); b = !!(tempo[0] || tempo[1] || heim); }
   for (let i = 0; i < 2; i++) { const d = maus[i] - blick[i]; blick[i] = Math.abs(d) < .002 ? maus[i] : blick[i] + d * (1 - Math.exp(-dt * 5)); b ||= blick[i] !== maus[i]; }
-  if (roh > 0) { zeiten.push(roh); if (zeiten.length > 45) { const m = [...zeiten].sort((a, b) => a - b)[22]; $('stand').textContent = Math.round(1000 / m) + ' fps'; zeiten.length = 0; if (m > 24 && guete > .5 && !Z.has('fest')) { guete *= .8; baue(); } } }
+  if (roh > 0) { zeiten.push(roh); if (zeiten.length > 45) { const m = [...zeiten].sort((a, b) => a - b)[22]; $('stand').textContent = Math.round(1000 / m) + ' fps'; zeiten.length = 0; tempoCheck(m); } }
+  const ab = Math.floor(t - T0 - .02); if (ab !== abschnitt && (abschnitt = ab, wunsch)) { guete = wunsch; wunsch = 0; probeLauf = 2; baue(); } // only while the colour floods the picture, where nobody sees it
   neu = false; zeichne(dt); if (spielt || t !== ziel || b || neu) requestAnimationFrame(takt); else { laeuft = false; zeiten.length = 0; } }
 const de = () => document.documentElement.lang === 'de', schilder = () => { $('spiel').textContent = spielt ? (de() ? 'Anhalten' : 'Pause') : de() ? 'Abspielen' : 'Play'; $('sprache').textContent = de() ? 'English' : 'Deutsch'; $('sprache').lang = de() ? 'en' : 'de'; };
 function stopp() { if (spielt) { spielt = false; ziel = t; schilder(); wecke(); } }
@@ -198,8 +213,8 @@ $('sprache').onclick = () => { document.documentElement.lang = de() ? 'en' : 'de
 addEventListener('scroll', () => { if (!spielt) { ziel = clamp(scrollY / strecke()) * ENDE; wecke(); } }, { passive: true }); addEventListener('resize', baue);
 addEventListener('wheel', stopp, { passive: true }); addEventListener('touchstart', e => { if (!e.target.closest('#leiste')) stopp(); }, { passive: true });
 const buehne = $('buehne'); let letzte = 0;
-buehne.addEventListener('pointerdown', e => { if (e.button) return; zieht = [e.clientX, e.clientY]; tempo = [0, 0]; heim = false; letzte = e.timeStamp; buehne.setPointerCapture(e.pointerId); buehne.classList.add('zieht'); });
-buehne.addEventListener('pointermove', e => { if (!zieht) return; const k = 5.2 / Math.min(VW, VH * 1.4), dx = (e.clientX - zieht[0]) * k, dy = e.pointerType === 'mouse' ? (e.clientY - zieht[1]) * k : 0, d = Math.max(.004, (e.timeStamp - letzte) / 1000); zieht = [e.clientX, e.clientY]; letzte = e.timeStamp; zug[0] += dx; zug[1] = clamp(zug[1] + dy, -1.2, 1.2); tempo = [lerp(tempo[0], dx / d, .4), lerp(tempo[1], dy / d, .4)].map(x => clamp(x, -9, 9)); neu = true; wecke(); });
+buehne.addEventListener('pointerdown', e => { if (e.button || e.pointerType !== 'mouse') return; zieht = [e.clientX, e.clientY]; tempo = [0, 0]; heim = false; letzte = e.timeStamp; buehne.setPointerCapture(e.pointerId); buehne.classList.add('zieht'); });
+buehne.addEventListener('pointermove', e => { if (!zieht) return; const k = 5.2 / Math.min(VW, VH * 1.4), dx = (e.clientX - zieht[0]) * k, dy = (e.clientY - zieht[1]) * k, d = Math.max(.004, (e.timeStamp - letzte) / 1000); zieht = [e.clientX, e.clientY]; letzte = e.timeStamp; zug[0] += dx; zug[1] = clamp(zug[1] + dy, -1.2, 1.2); tempo = [lerp(tempo[0], dx / d, .4), lerp(tempo[1], dy / d, .4)].map(x => clamp(x, -9, 9)); neu = true; wecke(); });
 for (const n of ['pointerup', 'pointercancel']) buehne.addEventListener(n, e => { if (!zieht) return; zieht = null; if (ruhig.matches || e.timeStamp - letzte > 90) tempo = [0, 0]; buehne.classList.remove('zieht'); neu = true; wecke(); });
 addEventListener('keydown', e => { if (/^(ArrowUp|ArrowDown|Page|Home|End)/.test(e.key)) stopp(); const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { heim = false; tempo[0] = d * 1.6; wecke(); } });
 addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !zieht && !ruhig.matches) { maus = [clamp(e.clientX / VW * 2 - 1, -1, 1), clamp(e.clientY / VH * 2 - 1, -1, 1)]; wecke(); } }); document.documentElement.addEventListener('pointerleave', () => { maus = [0, 0]; wecke(); });
@@ -210,4 +225,4 @@ const punkte = [...document.querySelectorAll('#punkte button')]; punkte.forEach(
 schilder(); t = ziel = clamp(scrollY / strecke()) * ENDE; await baue(); for (const p of P) if (p.n) await grundform(p); document.body.classList.add('da'); neu = true; wecke();
 // afterwards the rest is fetched quietly, in the order of the film, so that it is there before it is needed
 (async () => { for (const p of P) if (p.e.da) await blob(p.e.name + '.bin').catch(() => {}); })();
-self.probe = { geh: x => { t = ziel = x; geh(x); zeichne(); }, bereit: async x => { t = ziel = x; geh(x); zeichne(); for (let k = 0; k < 400; k++) { const i = clamp(Math.floor(x - T0 + .1), 0, 6); if (!P[i].e.da || P[i].halb && !P[i].laedt) break; await new Promise(r => setTimeout(r, 50)); } P.forEach(p => p.auf = 1); t = ziel = x; zeichne(); }, ren, blick: (a, b) => { maus = [a, b]; blick = [a, b]; zeichne(); }, zug: (a, b) => { zug = [a, b]; tempo = [0, 0]; zeichne(); }, wo: () => [...zug], stand: () => ({ t, art, geladen: P.map(p => +!!p.halb).join(''), ...ren.info.render, ...ren.info.memory, prog: ren.info.programs.length }) };
+self.probe = { schwach: m => tempoCheck(m), scharf: () => fertig = false, guete: () => [guete, wunsch, fertig, Q],  geh: x => { t = ziel = x; geh(x); zeichne(); }, bereit: async x => { t = ziel = x; geh(x); zeichne(); for (let k = 0; k < 400; k++) { const i = clamp(Math.floor(x - T0 + .1), 0, 6); if (!P[i].e.da || P[i].halb && !P[i].laedt) break; await new Promise(r => setTimeout(r, 50)); } P.forEach(p => p.auf = 1); t = ziel = x; zeichne(); }, ren, blick: (a, b) => { maus = [a, b]; blick = [a, b]; zeichne(); }, zug: (a, b) => { zug = [a, b]; tempo = [0, 0]; zeichne(); }, wo: () => [...zug], stand: () => ({ t, art, KL, geladen: P.map(p => +!!p.halb).join(''), ...ren.info.render, ...ren.info.memory, prog: ren.info.programs.length }) };

@@ -18,3 +18,7 @@ Same two lamps, same colour look (a table exported from Blender) and same moveme
    `python live/fluege.py <quer|hoch> <raus|rein> [seed]` searches the flights out of and into the bag (about a minute each); `abstand.py` checks that nobody touches, `clipweg.py` the clip's distance to the film.
 2. `python live/packe_alle.py` packs one `.bin` per variety plus `basis.bin` (closed pralines, bag) and the recorded path.
 3. `bash live/bau2.sh` bundles `alle.js`. Check with `vgl2.sh` (live above, film below) and `bedien2.js` (visitor test).
+
+### Phones and tablets
+
+`python live/packe_alle.py klein` packs a second, lighter set (`alle/k/`, `szene_k.json`): smaller pictures, about 60 % fewer triangles (`npm/vereinfache.mjs`, needs `meshoptimizer`). `alle.js` picks it on touch devices; `?klein` and `?gross` force one or the other. `panne.js` plays through what goes wrong on real phones (graphics memory taken away, failed downloads, battery saver, address bar, sideways swipes), `tempo.js` compares the drawing time of two versions.

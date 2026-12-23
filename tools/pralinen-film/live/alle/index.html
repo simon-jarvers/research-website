@@ -8,7 +8,7 @@
 @font-face{font-family:"Hanken Grotesk";src:url(hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
 :root{--ink:#24110a;color-scheme:light}*{box-sizing:border-box}
 body{margin:0;color:var(--ink);background:#86b4e5;font:500 15px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
-#film{position:relative;height:2660vh}#buehne{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}#buehne.zieht{cursor:grabbing}#mass{position:absolute;height:100vh;height:100svh;width:0;visibility:hidden}
+#film{position:relative;height:2660vh}#buehne{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}#buehne.zieht{cursor:grabbing}@media(hover:none){#buehne{cursor:auto}}#mass{position:absolute;height:100vh;height:100svh;width:0;visibility:hidden}
 #grund{position:absolute;inset:0;width:100%;height:100%}#bild{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}.da #bild{opacity:1}#warte{position:absolute;inset:0;margin:0;display:grid;place-items:center;font-weight:650}.da #warte{display:none}
 #worte{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
 .wort{position:absolute;left:50%;top:50%;transform-origin:0 0;visibility:hidden}.wort>div{display:grid;gap:16px;transform:translateY(-50%)}

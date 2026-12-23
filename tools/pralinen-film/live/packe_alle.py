@@ -1,10 +1,10 @@
 """python live/packe_alle.py: roh/ -> live/alle/ (one file of meshes per variety, textures, movement of the approved film as numbers). Missing parts are skipped, unchanged pictures are kept."""
-import json,os,sys,numpy as np
+import json,os,subprocess,sys,numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 sys.path.insert(0,'film'); from lib import vn,fbm
-D='live/roh/'; Z='live/alle/'; os.makedirs(Z+'m',exist_ok=True)
-Z2='live/bilder'; os.makedirs(Z2,exist_ok=True); buendel=[]  # pictures are kept there and end up inside the .bin files
+KL='klein' in sys.argv; MM='k' if KL else 'm'; D='live/roh/'; Z='live/alle/'; os.makedirs(Z+'m',exist_ok=True); os.makedirs(Z+'k',exist_ok=True)  # "klein": the same with smaller pictures, for phones and tablets
+Z2='live/bilder_k' if KL else 'live/bilder'; os.makedirs(Z2,exist_ok=True); buendel=[]  # pictures are kept there and end up inside the .bin files
 SORTEN=['lebkuchen','maracuja','kaffee','himbeer','nougat','mandel','pistazie']; SEED=[4,2,3,1,5,6,7]; AB=[0,0,0,0,0,-.16,-.18]
 # ingredients: model, the place in the film's list it takes, size; the first entry of each variety is followed around the praline
 T={'lebkuchen':[('zimt1',None),('zimt2',None),('zeste1',None),('zeste2',None),('vanille1',None),('vanille2',None)],
@@ -15,6 +15,14 @@ T={'lebkuchen':[('zimt1',None),('zimt2',None),('zeste1',None),('zeste2',None),('
  'mandel':[('mandel1',0,1),('mandel2',1,1),('mandel2',2,1),('mandel1',3,1),('mandel1',4,1),('mandel2',5,1)],
  'pistazie':[('pist1',0,1),('pist3',1,1),('pist2',2,1),('pist1',3,1),('pist2',4,1),('pist2',5,1)]}
 PLATZ=[(2,(.25,-.80,.2),.76,.04,.56),(5,(.1,-1.32,.3),.95,.2,0),(4,(.5,.5,0),.95,.1,0),(1,(1.2,-.7,.5),1,-.1,0),(0,(0,-.55,.2),.9,-.22,.1),(3,(.4,.45,-.1),.9,.34,0)] # Spekulatius, mixed as approved
+def leicht(m,anteil):
+    '''phones: the same shape with fewer triangles (npm/vereinfache.mjs)'''
+    q=np.load(f'{D}{m}.npz')
+    if not KL or anteil==1: return q
+    z=f'{Z2}/{m}.netz'; v,n,u,f=(np.asarray(q[k]) for k in('v','n','uv','f')); n=n/np.maximum(np.linalg.norm(n,axis=1)[:,None],1e-9); f=f.reshape(-1,3)
+    if not os.path.exists(z) or os.path.getmtime(z)<os.path.getmtime(f'{D}{m}.npz'):
+        open(z+'.ein','wb').write(np.array([len(v),len(f)],np.uint32).tobytes()+v.astype(np.float32).tobytes()+np.c_[n,u].astype(np.float32).tobytes()+f.astype(np.uint32).tobytes()); subprocess.run(['node','live/npm/vereinfache.mjs',z+'.ein',z,str(anteil)],check=True); os.remove(z+'.ein')
+    b=open(z,'rb').read(); k,t=np.frombuffer(b,np.uint32,2); a=np.frombuffer(b,np.float32,k*8,8); w=a[k*3:].reshape(-1,5); return dict(v=a[:k*3].reshape(-1,3),n=w[:,:3],uv=w[:,3:],f=np.frombuffer(b,np.uint32,t*3,8+k*32).reshape(-1,3))
 class Datei:
     def __init__(s,n): s.n=n; s.b=bytearray(); s.i={}; s.bi={}; s.namen=[]
     def an(s,a): s.b+=b'\0'*(-len(s.b)%4); p=len(s.b); s.b+=a.tobytes(); return p
@@ -23,9 +31,10 @@ class Datei:
         s.i[name]=dict(n=len(v),i=len(f),k=k,lo=[round(float(x),5) for x in lo],w=round(w,5),v=s.an(np.c_[np.round((v-lo)/w*65535),np.zeros(len(v))].astype(np.uint16)),nn=s.an(np.c_[np.round(nn*127),np.zeros(len(v))].astype(np.int8)),uv=s.an(np.round(np.clip(q['uv'],0,1)*65535).astype(np.uint16)),f=s.an(f.astype(np.uint16 if k==2 else np.uint32)),**kw)
     def dazu(s,name):
         for x in('f.webp','n.avif','r.webp'): b=open(f'{Z2}/{name}_{x}','rb').read(); s.bi[f'{name}_{x}']=[len(s.b),len(b)]; s.b+=b
-    def ende(s): open(f'{Z}m/{s.n}.bin','wb').write(s.b)
+    def ende(s): open(f'{Z}{MM}/{s.n}.bin','wb').write(s.b)
 bilder=[]
 def bild(name,gr,quelle=None):
+    if KL: gr={1536:768,1024:512,768:448}.get(gr,320)
     q=D+(quelle or name)
     if not os.path.exists(q+'_ao.png'): return
     z=f'{Z2}/{name}'
@@ -49,10 +58,11 @@ for i,n in enumerate(SORTEN):
     else: fehlt.append(n+'_zu')
     for a in 'hv':
         x=a if n=='lebkuchen' else f'{n}_{a}'
-        if os.path.exists(f'{D}{x}_ao.png'): d.netz(a,np.load(f'{D}{x}.npz')); bild(f'{n}_{a}',1536,x); d.namen.append(f'{n}_{a}')
+        if os.path.exists(f'{D}{x}_ao.png'): d.netz(a,leicht(x,.36)); bild(f'{n}_{a}',1536,x); d.namen.append(f'{n}_{a}')
         else: e['da']=False; fehlt.append(x)
+    # simplified, the fine hairs of the raspberry would turn into spikes
     for m in dict.fromkeys(z[0] for z in T[n]):
-        if os.path.exists(f'{D}{m}_ao.png'): d.netz(m,np.load(f'{D}{m}.npz')); bild(m,768 if n in('lebkuchen','maracuja','himbeer') else 512); d.namen.append(m)
+        if os.path.exists(f'{D}{m}_ao.png'): d.netz(m,leicht(m,1 if m[:3]=='stu' else .65 if m[:3]=='bee' else .42)); bild(m,768 if n in('lebkuchen','maracuja','himbeer') else 512); d.namen.append(m)
         else: e['da']=False; fehlt.append(m)
     e['netze']=d.i; e['bilder']=d.bi; buendel.append(d)
 S['netze']=B.i; S['bilder']=B.bi; buendel.append(B)
@@ -87,5 +97,5 @@ for art,pf in(('quer','film/pose40.json'),('hoch','film/pose40h.json')):
         A.append(dict(s=r['s'],d=r['d'],ort=r['ort'],zu=[[m,[round(float(c),4) for c in p],round(float(k),4),[round(float(c),4) for c in ro]] for m,p,k,ro in U]))
     f=np.array([x['kam'][:7]+[x['offen']]+x['clip']+[c for p in x['p'] for c in [float(p['da'])]+p['root'][:7]] for x in J['f']],np.float32); assert abs(np.array([p['root'][7] for x in J['f'] for p in x['p']])-1).max()<1e-6
     fluege(f,art); f.tofile(f'{Z}m/{art}.bin'); S[art]=dict(ruhe=A,spur=json.load(open(f'final/{art}_spur.json')),breit=f.shape[1])
-json.dump(S,open(Z+'szene.json','w'),separators=(',',':'))
-print('fehlt',fehlt); print(sum(os.path.getsize(Z+'m/'+x) for x in os.listdir(Z+'m'))>>10,'KB',{n:sum(os.path.getsize(Z+'m/'+x) for x in os.listdir(Z+'m') if x.startswith(n))>>10 for n in SORTEN+['basis']})
+json.dump(S,open(Z+('szene_k.json' if KL else 'szene.json'),'w'),separators=(',',':'))
+print('fehlt',fehlt); print(sum(os.path.getsize(Z+MM+'/'+x) for x in os.listdir(Z+MM))>>10,'KB',{n:sum(os.path.getsize(Z+MM+'/'+x) for x in os.listdir(Z+MM) if x.startswith(n))>>10 for n in SORTEN+['basis']})
