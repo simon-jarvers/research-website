@@ -224,7 +224,9 @@ addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !zieht &
 { let u; const zeig = () => { document.body.classList.remove('still'); clearTimeout(u); u = setTimeout(() => document.body.classList.add('still'), 3500); }; for (const n of ['click', 'keydown', 'touchend']) addEventListener(n, zeig, { passive: true }); addEventListener('pointermove', e => e.pointerType === 'mouse' && zeig()); zeig(); }
 $('leiste').addEventListener('click', e => { if (e.detail) document.activeElement.blur(); });
 // dots on the right: where we are, and a way to jump there
-const punkte = [...document.querySelectorAll('#punkte button')]; punkte.forEach((b, i) => b.onclick = () => { if (spielt) stopp(); geh(start(i) + .6); });
+const punkte = [...document.querySelectorAll('#punkte button')]; let nameUhr = 0; const nameAn = b => { clearTimeout(nameUhr); punkte.forEach(p => p.classList.toggle('name', p === b)); };
+punkte.forEach((b, i) => { b.onclick = () => { if (spielt) stopp(); geh(start(i) + .6); nameAn(b); nameUhr = setTimeout(nameAn, 1600); }; // the name shows briefly after a tap; with a mouse also while it rests on the dot
+  b.onpointerenter = e => { if (e.pointerType === 'mouse') nameAn(b); }; b.onpointerleave = e => { if (e.pointerType === 'mouse') nameAn(); }; });
 schilder(); t = ziel = clamp(scrollY / strecke()) * ENDE; await baue(); for (const p of P) if (p.n) await grundform(p); document.body.classList.add('da'); neu = true; wecke();
 // afterwards the rest is fetched quietly, in the order of the film, so that it is there before it is needed
 (async () => { for (const p of P) if (p.e.da) await blob(p.e.name + '.bin').catch(() => {}); })();
