@@ -4,7 +4,7 @@ import sys,json,numpy as np,time  # resting places X: from packung.py
 from scipy.optimize import minimize
 from gruppe import PLATZ_MARZIPAN
 fmt,ri=sys.argv[1:3]; F=8.9; T0=time.time(); J=json.load(open('film/pose40.json' if fmt=='quer' else 'film/pose40h.json')); raus=ri=='raus'; W=[0,1,2,3,4,5 if raus else 6]; n=6
-X=np.array([[.355,1.79,.97],[-.407,1.,-.828],[1.401,1.9,-.784],[-1.392,2.755,-.658],[-1.501,1.,.87],[1.306,.52,.456]] if raus else [[.171,2.128,.97],[-.403,1.,-.826],[1.404,1.9,-.788],[-1.392,2.754,-.658],[-1.5,1.,.87],[1.269,.6,.758]]); O=np.array([J['ruhe'][i]['ort'] for i in W],float); O[5]=PLATZ_MARZIPAN[fmt]; R=np.array([1.04]*5+[1.40 if raus else 1.18]); RANG=np.array([1,3,2,0,4,5])
+X=np.array([[.236,2.027,.97],[-.404,1.,-.826],[1.403,1.9,-.743],[-1.392,2.754,-.658],[-1.5,1.,.871],[1.231,.52,.516]] if raus else [[.171,2.128,.97],[-.403,1.,-.826],[1.404,1.9,-.788],[-1.392,2.754,-.658],[-1.5,1.,.87],[1.269,.6,.758]]); O=np.array([J['ruhe'][i]['ort'] for i in W],float); O[5]=PLATZ_MARZIPAN[fmt]; R=np.array([1.04]*5+[1.40 if raus else 1.18]); RANG=np.array([1,3,2,0,4,5])
 st=lambda a,b,x:(lambda u:u*u*(3-2*u))(np.clip((x-a)/(b-a),0,1))
 if raus: t=np.linspace(.44,1.40,90); offen=st(.40,.62,t); ts0=.50+RANG*.055; d0=np.full(n,.52); LO,HI,DM=.47,1.38,(.42,.62)
 else: t=np.linspace(F+.36,F+1.31,90); offen=1+0*t; ts0=F+.40+(5-RANG)*.06; d0=np.full(n,.52); LO,HI,DM=F+.37,F+1.29,(.40,.60)
@@ -22,8 +22,9 @@ def hw(y,o,a):  # half width of the film at a height, closed to open
 def kosten(p,teile=False):
     P,ts,d=weg(p,t); e=P[:,I]-P[:,K]; l=np.linalg.norm(e,axis=2); hoch=st(4,8,np.minimum(P[:,I,1],P[:,K,1])); soll=np.minimum(S,D0)*(1-hoch)+(S+.22)*hoch; k1=(np.maximum(0,soll-l)**2).sum()
     y=P[...,1]; drin=st(10.9,10.1,y); o=offen[:,None]; wx=np.maximum(0,abs(P[...,0])-np.maximum(hw(y,o,2.45)-R*.98,.02)); wz=np.maximum(0,abs(P[...,2])-np.maximum(hw(y,o,1.85)-.95,.02)); k2=((wx**2+wz**2)*drin)[:].sum()
-    a=np.diff(P,2,axis=0)*90*90/90; k3=(a**2).sum()*.004; tz=(np.maximum(0,LO-ts)**2+np.maximum(0,ts+d-HI)**2).sum()*4000; k4=.012*(p**2).sum()+.02*np.maximum(0,P[...,1]-O[:,1].max()-1.2).sum()
+    a=np.diff(P,2,axis=0)*90*90/90; k3=(a**2).sum()*.004; sp=0 if not raus else (np.maximum(0,ts-ts.min()-SPAET)**2).sum()*4000; tz=sp+(np.maximum(0,LO-ts)**2+np.maximum(0,ts+d-HI)**2).sum()*4000; k4=.012*(p**2).sum()+.02*np.maximum(0,P[...,1]-O[:,1].max()-1.2).sum()
     return (k1*60,k2*30,k3,tz,k4,(np.where(hoch>.5,l-S,np.minimum(l-np.minimum(S,D0),9))).min(),max(wx[drin>.5].max(),wz[drin>.5].max())) if teile else k1*60+k2*30+k3+tz+k4
+SPAET=.11  # nobody leaves the bag long after the first
 best=None; r=np.random.default_rng(int(sys.argv[3]) if len(sys.argv)>3 else 0)
 while time.time()-T0<55:
     q=minimize(kosten,r.normal(size=60)*.45,method='L-BFGS-B',options=dict(maxiter=110,maxfun=9000))

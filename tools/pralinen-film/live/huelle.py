@@ -8,7 +8,7 @@ def formen(D='live/roh/'):
     # the clip holds the film: gathered to fill its inside, and fanning out right at its edges
     a=q['a']=q['a'].copy(); c,s_=np.cos(RZ),np.sin(RZ); u,v=a[:,0]*c+a[:,1]*s_,-a[:,0]*s_+a[:,1]*c; dz=a[:,2]-5.62-TILT*u; r=np.hypot(u/EX,v/EY); k=np.arange(-.6,.601,.03); m=np.array([r[abs(dz-c_)<.04].max() for c_ in k]); m=np.convolve(np.pad(m,1,'edge'),np.ones(3)/3,'valid')
     f=np.minimum(1,1/np.interp(dz,k,m)); w=S(.24,.44,abs(dz)); f=f*(1-w)+w; u2,v2=u*f,v*f+.012*(1-w); a[:,0],a[:,1]=u2*c-v2*s_,u2*s_+v2*c
-    for x,h,vorn in((.355,1.79,.97),(.171,2.128,.97)):  # the Spekulatius praline leans against the front: the film bulges around it, at the beginning and at the end
+    for x,h,vorn in((.236,2.027,.97),(.171,2.128,.97)):  # the Spekulatius praline leans against the front: the film bulges around it, at the beginning and at the end
         for w in('a','b'): e=q[w]-np.array([x,-vorn,h]); d=np.linalg.norm(e,axis=1); m=(d<1.30)&(q[w][:,1]<-.9); q[w]=q[w]+0; q[w][m]=np.array([x,-vorn,h])+e[m]*(np.interp(d[m],[.90,1.30],[1.06,1.30])/d[m])[:,None]
     for w in('a','b'): q[w][:,2]-=.045*S(.25,0,q[w][:,2])  # the feet stand on the film, not in it
     return q
