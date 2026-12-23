@@ -8,7 +8,7 @@ Z2='live/bilder_k' if KL else 'live/bilder'; os.makedirs(Z2,exist_ok=True); buen
 SORTEN=['lebkuchen','maracuja','kaffee','himbeer','nougat','mandel','pistazie']; SEED=[4,2,3,1,5,6,7]; AB=[0,0,0,0,0,-.16,-.18]
 # ingredients: model, the place in the film's list it takes, size; the first entry of each variety is followed around the praline
 T={'lebkuchen':[('zimt1',None),('zimt2',None),('zeste1',None),('zeste2',None),('vanille1',None),('vanille2',None)],
- 'maracuja':[('schnitt1',0,1),('scheibe',1,1),('schnitt2',2,1),('frucht',3,.92),('mango',4,1),('wuerfel',6,.95),('wuerfel',7,.9)],
+ 'maracuja':[('schnitt1',0,1),('schnitt2',1,1),('scheibe',2,1,1),('frucht',3,.92),('mango',4,1),('wuerfel',6,.95),('wuerfel',7,.9)],
  'kaffee':[('bohne1',3,1),('bohne2',4,1),('bohne2',5,1),('bohne1',6,1),('bohne1',7,1),('bohne2',8,1)],
  'himbeer':[('beere1',0,1),('beere2',1,1),('beere2',2,1),('beere1',3,1),('stueck1',4,1.15),('stueck2',5,1.1),('stueck1',7,1)],
  'nougat':[('nuss',0,1),('kern1',1,1),('nussschale',2,1),('kern2',3,1),('kern1',4,1),('nuss',5,1)],
@@ -22,7 +22,7 @@ def leicht(m,anteil):
     z=f'{Z2}/{m}.netz'; v,n,u,f=(np.asarray(q[k]) for k in('v','n','uv','f')); n=n/np.maximum(np.linalg.norm(n,axis=1)[:,None],1e-9); f=f.reshape(-1,3)
     if not os.path.exists(z) or os.path.getmtime(z)<os.path.getmtime(f'{D}{m}.npz'):
         open(z+'.ein','wb').write(np.array([len(v),len(f)],np.uint32).tobytes()+v.astype(np.float32).tobytes()+np.c_[n,u].astype(np.float32).tobytes()+f.astype(np.uint32).tobytes()); subprocess.run(['node','live/npm/vereinfache.mjs',z+'.ein',z,str(anteil)],check=True); os.remove(z+'.ein')
-    b=open(z,'rb').read(); k,t=np.frombuffer(b,np.uint32,2); a=np.frombuffer(b,np.float32,k*8,8); w=a[k*3:].reshape(-1,5); return dict(v=a[:k*3].reshape(-1,3),n=w[:,:3],uv=w[:,3:],f=np.frombuffer(b,np.uint32,t*3,8+k*32).reshape(-1,3))
+    b=open(z,'rb').read(); k,t=np.frombuffer(b,np.uint32,2); a=np.frombuffer(b,np.float32,k*8,8); w=a[k*3:].reshape(-1,5); assert set(map(bytes,a[:k*3].reshape(-1,3)))<=set(map(bytes,v.astype(np.float32))),m+': a corner that the full shape does not have'; return dict(v=a[:k*3].reshape(-1,3),n=w[:,:3],uv=w[:,3:],f=np.frombuffer(b,np.uint32,t*3,8+k*32).reshape(-1,3))
 class Datei:
     def __init__(s,n): s.n=n; s.b=bytearray(); s.i={}; s.bi={}; s.namen=[]
     def an(s,a): s.b+=b'\0'*(-len(s.b)%4); p=len(s.b); s.b+=a.tobytes(); return p
@@ -60,9 +60,8 @@ for i,n in enumerate(SORTEN):
         x=a if n=='lebkuchen' else f'{n}_{a}'
         if os.path.exists(f'{D}{x}_ao.png'): d.netz(a,leicht(x,.36)); bild(f'{n}_{a}',1536,x); d.namen.append(f'{n}_{a}')
         else: e['da']=False; fehlt.append(x)
-    # simplified, the fine hairs of the raspberry would turn into spikes
     for m in dict.fromkeys(z[0] for z in T[n]):
-        if os.path.exists(f'{D}{m}_ao.png'): d.netz(m,leicht(m,1 if m[:3]=='stu' else .65 if m[:3]=='bee' else .42)); bild(m,768 if n in('lebkuchen','maracuja','himbeer') else 512); d.namen.append(m)
+        if os.path.exists(f'{D}{m}_ao.png'): d.netz(m,leicht(m,.65 if m[:3] in('stu','bee') else .42)); bild(m,768 if n in('lebkuchen','maracuja','himbeer') else 512); d.namen.append(m)
         else: e['da']=False; fehlt.append(m)
     e['netze']=d.i; e['bilder']=d.bi; buendel.append(d)
 S['netze']=B.i; S['bilder']=B.bi; buendel.append(B)
@@ -93,7 +92,7 @@ for art,pf in(('quer','film/pose40.json'),('hoch','film/pose40h.json')):
                 if zz>0: Y*=1.12; X*=1.03
             f=1-zz/r['d']; L.append([[X*f,-zz,Y*f],k*(.90+.10*f),ro])
         if n=='lebkuchen': U=[]; [U.append([T[n][j][0],[L[p][0][0]+dx*(1.6 if H else 1),L[p][0][1],L[p][0][2]+dz],L[j][1]*g,ro]) for j,(p,ro,g,dx,dz) in enumerate(PLATZ)]
-        else: U=[[m,L[p][0],L[p][1]*g,L[p][2]] for m,p,g in T[n]]
+        else: U=[[m,L[p][0],L[p][1]*g,L[(*d,p)[0]][2]] for m,p,g,*d in T[n]]  # a fourth number: turned like the thing in that place
         A.append(dict(s=r['s'],d=r['d'],ort=r['ort'],zu=[[m,[round(float(c),4) for c in p],round(float(k),4),[round(float(c),4) for c in ro]] for m,p,k,ro in U]))
     f=np.array([x['kam'][:7]+[x['offen']]+x['clip']+[c for p in x['p'] for c in [float(p['da'])]+p['root'][:7]] for x in J['f']],np.float32); assert abs(np.array([p['root'][7] for x in J['f'] for p in x['p']])-1).max()<1e-6
     fluege(f,art); f.tofile(f'{Z}m/{art}.bin'); S[art]=dict(ruhe=A,spur=json.load(open(f'final/{art}_spur.json')),breit=f.shape[1])

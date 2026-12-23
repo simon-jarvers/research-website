@@ -21,4 +21,4 @@ Same two lamps, same colour look (a table exported from Blender) and same moveme
 
 ### Phones and tablets
 
-`python live/packe_alle.py klein` packs a second, lighter set (`alle/k/`, `szene_k.json`): smaller pictures, about 60 % fewer triangles (`npm/vereinfache.mjs`, needs `meshoptimizer`). `alle.js` picks it on touch devices; `?klein` and `?gross` force one or the other. `panne.js` plays through what goes wrong on real phones (graphics memory taken away, failed downloads, battery saver, address bar, sideways swipes), `tempo.js` compares the drawing time of two versions.
+`python live/packe_alle.py klein` packs a second, lighter set (`alle/k/`, `szene_k.json`): smaller pictures, about 60 % fewer triangles (`npm/vereinfache.mjs`, needs `meshoptimizer`). `alle.js` picks it on touch devices; `?klein` and `?gross` force one or the other. `panne.js` plays through what goes wrong on real phones (graphics memory taken away, failed downloads, battery saver, address bar, sideways swipes), `tempo.js` compares the drawing time of two versions, `lupe.js` takes close-ups at phone size (look at every ingredient after repacking).
