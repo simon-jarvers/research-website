@@ -1,6 +1,8 @@
-# Pralinen film (offline renders)
+# Pralinen: film and 3D models
 
-Procedural Blender/Cycles models of the pralines and the cellophane bag. Not published: the Pages workflow only copies listed folders.
+Procedural Blender/Cycles models of the pralines and the cellophane bag, and the film rendered from them. All shapes and materials are made by the code; no outside models, textures or photos are used.
+
+The page visitors see is the live 3D version in [`live/`](live/README.md), built from the same models. The rendered film is its finished predecessor and the backup. This folder is not published: the Pages workflow only copies listed folders. Models, frames and textures are too large for the repository and are built again by the steps below.
 
     python3.13 -m venv bl && bl/bin/pip install bpy numpy scikit-image
     bl/bin/python t_eins.py lebkuchen schnitt      # one still (ganz | schnitt)
@@ -25,7 +27,7 @@ Each piece is one signed distance field (`koerper`), so the poured foot blends i
 
 ## Blocking
 
-`blocking/` is the low-res directing scene (three.js): camera path, break poses (`POSE`), positions, text and timing are decided there before anything is rendered. To run it, put `modelle.js` from `pralinen/3d/`, a three.js module build (`three.module.min.js`, with `CanvasTexture`) and `hanken-grotesk.woff2` next to it. Texts (German and English) live in `texte.js` as normal HTML text, placed in the scene with the camera's matrix.
+`blocking/` is the low-res directing scene (three.js): camera path, break poses (`POSE`), positions, text and timing are decided there before anything is rendered. To run it, put a three.js module build (`three.module.min.js`, with `CanvasTexture`) and `hanken-grotesk.woff2` next to it. Texts (German and English) live in `texte.js` as normal HTML text, placed in the scene with the camera's matrix.
 
 From blocking to photoreal frames:
 

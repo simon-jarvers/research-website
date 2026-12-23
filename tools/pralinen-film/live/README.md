@@ -1,24 +1,47 @@
-# Live 3D test (Spekulatius)
+# Pralinen, live in 3D
 
-The Blender models from the film, simplified and with baked textures, drawn live in the browser. The film itself is not changed by this.
+A scroll page: the gift bag opens, seven varieties break open one after the other, and six pralines drop back into the bag. Blender models with baked textures, drawn in the browser with three.js. Nothing is loaded from other servers.
 
-Run from the working folder that holds `film/bau.blend`, `final/` and this folder as `live/`:
+`alle/index.html` is the page, `alle.js` its source. The meshes, textures and the recorded path (`alle/m`, `alle/k`, `szene*.json`) are built by the steps below and are not kept here.
 
-    python live/backen.py <part>     # ganz h v zimt1 zimt2 zeste1 zeste2 vanille1 vanille2; needs bpy, numpy, xatlas
-    python live/splitter.py; python live/lut.py
-    python live/packe_live.py        # writes live/seite; needs index.html and the font there
-    (cd live && mkdir npm && cd npm && npm i three@0.188 esbuild); bash live/bau.sh
-    bash live/vgl.sh 2.15,2.55       # live above, film below
+## How it works
 
-Same two lamps, same colour look (a table exported from Blender) and same movement as the film (`pose40*.json`).
+- Scrolling sets one number, `t` (0 to 10.65): bag 0 to 1.9, one unit per variety, bag again from 8.9. Everything on screen is worked out from `t`, so it runs backwards just as well.
+- Camera, text and pralines follow the path recorded for the rendered film. What opens, flies or turns is worked out live.
+- Light: two area lamps with soft shadows and the colour look of the film as a table (`lut.py`). The shadow on the floor is worked out from the positions of the pralines and the clip.
+- Phones and tablets get a lighter set (`k/`): smaller pictures, about 60 % fewer triangles. If drawing is slow, the resolution drops a little.
+- If the scene cannot start (no JavaScript, no WebGL, failed download), the page shows its words as a normal page (class `ohne`).
 
-## The whole film live (alle/)
+Names in the code are German, comments English: `quer`/`hoch` landscape/portrait, `Sorte` variety, `Tüte` bag, `zu` ingredients around a praline, `h`/`v` its two halves, `bahn` path, `klein` the light set.
 
-1. `bash live/backalles.sh` bakes every variety and ingredient (`backen2.py`), `python live/tuete_live.py` makes the light bag.
-   `python live/packung.py <5|6>` finds how the pralines rest in the bag (its numbers go into `fluege.py` and `huelle.py`). `python live/fluege.py <quer|hoch> <raus|rein> [seed]` searches the flights out of and into the bag (about a minute each); `abstand.py` checks that nobody touches, `clipnah.py` the clip against the film. `gruppe.py` holds the place both marzipans share, `huelle.py` the bag's two shapes. A seed as third argument writes to a file of its own (`flug_…_<seed>.npz`); copy the best one over the name without the number.
-2. `python live/packe_alle.py` packs one `.bin` per variety plus `basis.bin` (closed pralines, bag) and the recorded path.
-3. `bash live/bau2.sh` bundles `alle.js`. Check with `vgl2.sh` (live above, film below) and `bedien2.js` (visitor test).
+## Building
 
-### Phones and tablets
+Run from a working folder that holds `film/bau.blend` and `film/pose40*.json` (see `../README.md`), `final/*_spur.json` and this folder as `live/`. Needs Python 3.13 with `bpy numpy scipy pillow xatlas`, and Node.
 
-`python live/packe_alle.py klein` packs a second, lighter set (`alle/k/`, `szene_k.json`): smaller pictures, about 60 % fewer triangles (`npm/vereinfache.mjs`, needs `meshoptimizer`). `alle.js` picks it on touch devices; `?klein` and `?gross` force one or the other. `panne.js` plays through what goes wrong on real phones (graphics memory taken away, failed downloads, battery saver, address bar, sideways swipes), `tempo.js` compares the drawing time of two versions, `lupe.js` takes close-ups at phone size (look at every ingredient after repacking).
+    (mkdir -p live/npm && cd live/npm && npm i three@0.188 esbuild meshoptimizer)
+    bash live/backalles.sh                              # bake all parts (hours)
+    python live/splitter.py; python live/lut.py; python live/tuete_live.py
+    python live/packung.py 5; python live/packung.py 6  # how the pralines rest in the bag, at the start and at the end
+    python live/fluege.py <quer|hoch> <raus|rein> [seed]  # flights out of and into the bag, about a minute each
+    python live/packe_alle.py; python live/packe_alle.py klein
+    bash live/bau2.sh                                   # alle.js to alle/alle.min.js
+
+The numbers from `packung.py` go into `fluege.py` and `huelle.py` by hand. A seed writes a flight to a file of its own (`flug_..._<seed>.npz`); copy the best one over the name without the number.
+
+`gruppe.py` holds the place above the bag that both marzipans share, `huelle.py` the closed and the open bag.
+
+## Checking
+
+| Script | Checks |
+| --- | --- |
+| `abstand.py`, `clipnah.py` | pralines in flight against each other; the gold clip against the film |
+| `bedien2.js <WxH[m]> <a\|b\|c\|d>` | what a visitor does: scrolling, turning, play button, keys |
+| `panne.js <kontext\|netz\|schwach\|leiste\|finger>` | graphics memory taken away, failed downloads, battery saver, address bar, sideways swipes |
+| `ohne.js <prefix>` | the page without JavaScript, WebGL, script or data |
+| `punkte.js <phone\|desktop>` | the dots on the right |
+| `tempo.js` | drawing time of two versions |
+| `vgl2.sh`, `lupe.js`, `dreh.js`, `fuell.sh` | pictures at chosen moments, close-ups, turned views, all fillings |
+
+`?fest` keeps the resolution fixed and opens the test hooks; `?klein` and `?gross` force the light or the full set.
+
+three.js is MIT licensed, see `alle/three-license.txt`. Keep that file next to the bundle.
