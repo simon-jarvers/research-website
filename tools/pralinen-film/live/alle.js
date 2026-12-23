@@ -37,6 +37,11 @@ if (!rechteck.includes('licht0')) throw Error('light code changed');
 // The smooth skin of the whole praline lies over both halves, cut along the line of the break. "spalt" lets the crack run across it, "weg" then draws the skin back.
 const RISS = `uniform sampler2D bruch; uniform float rw, spalt, weg, seite; uniform vec4 lauf4; varying vec3 vOrt;
 void haut(){ float y = vOrt.y - texture2D(bruch, vec2(vOrt.x, vOrt.z) / rw * .5 + .5).r, lauf = spalt * lauf4.w - (lauf4.z - dot(vOrt.xz, lauf4.xy)), e = .016 * smoothstep(0., .7, lauf) + weg * 2.; if (y * seite < (e > 0. ? e : -.004)) discard; }`;
+// golden sugar: clear amber facets. What lies behind a facet is made up: the view ray bends into the crystal, meets the far faces and brings back more or less light, deeper amber where its way is long
+const GOLD = `#include <emissivemap_fragment>
+{ vec3 e = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); e *= sign(dot(e, vViewPosition)); vec3 V_ = normalize(vViewPosition); normal = normalize(mix(e, normal, .30)); clearcoatNormal = normal;
+  vec3 R_ = inverseTransformDirection(refract(-V_, normal, .65), viewMatrix); float in_ = 0.; vec3 a_ = normalize(R_ + .75 * inverseTransformDirection(normalize(vNormal), viewMatrix)); for (int i = 0; i < 3; i++) { vec3 n_ = normalize(vec3(sin(float(i) * 2.1 + 1.), cos(float(i) * 1.7), sin(float(i) * 3.3 + .4))); a_ = a_ - 2. * max(dot(a_, n_), 0.) * n_; in_ += smoothstep(.05, .30, a_.y + .35 * a_.z) * (.52 - .12 * float(i)); }
+  float rand = pow(1. - max(dot(normal, V_), 0.), 2.), hin = clamp(in_ * (1. - .55 * rand), 0., 1.); totalEmissiveRadiance += mix(mix(vec3(.050, .008, .0), vec3(.36, .092, .0), smoothstep(0., .5, hin)), vec3(1.05, .46, .012), smoothstep(.45, 1., hin)); diffuseColor.rgb *= vec3(.22, .15, .04); roughnessFactor = .13; }`;
 function stoff(o, glanz, seite = 0, riss = null) { // glanz: smooth parts (chocolate) carry the glossy coat, rough crumbs do not
   const m = new T.MeshPhysicalMaterial({ roughness: 1, metalness: 0, clearcoat: .2, clearcoatRoughness: .27, ...o });
   m.onBeforeCompile = s => { Object.assign(s.uniforms, U, seite ? { ...riss, seite: { value: seite } } : {});
@@ -47,6 +52,7 @@ function stoff(o, glanz, seite = 0, riss = null) { // glanz: smooth parts (choco
       .replace('#include <lights_fragment_begin>', 'float licht0 = lichtweg(sm0, sM[0], sG[0]);\n#if NUM_RECT_AREA_LIGHTS > 1\nfloat licht1 = lichtweg(sm1, sM[1], sG[1]);\n#else\nfloat licht1 = 1.;\n#endif\n' + rechteck)
       .replace('#include <lights_fragment_maps>', `irradiance += PI * ${RAUM}; radiance += ${RAUM};\n#ifdef USE_CLEARCOAT\nclearcoatRadiance += ${RAUM};\n#endif`)
       .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = bildlook(gl_FragColor.rgb);').replace('#include <colorspace_fragment>', '');
+    if (glanz === 'gold') s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', GOLD);
     if (seite) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOrt; uniform vec3 lo; uniform float gw;').replace('vWelt =', 'vOrt = lo + position * gw; gl_Position.z -= .00007 * gl_Position.w; vWelt ='); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + RISS).replace('void main() {', 'void main() {\nhaut();'); } };
   m.customProgramCacheKey = () => 'p' + glanz + !!seite; return m;
 }
@@ -76,7 +82,7 @@ const schoko = stoff({ color: new T.Color(.028, .010, .0052), roughness: .38 }, 
 const splitter = [...Array(NS)].map((_, i) => gruppe(koerper(S.netze.splitter, netz(S.netze.splitter, basis, S.netze.splitter.teil[i % 6]), schoko))), streu = gruppe(...splitter); szene.add(streu);
 // the two halves and the ingredients of one variety: fetched early, on the graphics chip only while they are near
 async function lade(p) { if (p.halb || p.laedt || !p.e.da || !p.ganz) return; p.laedt = true; const geo = [], mat = [], tex = [], stand = leben; try { const n = p.e.netze, b = await blob(p.e.name + '.bin'), M = (g, m) => { geo.push(g); mat.push(m); return [g, m]; }, bau = {};
-    for (const k of Object.keys(n)) { const halb = k === 'h' || k === 'v', f = await flaeche(halb ? `${p.e.name}_${k}` : k); tex.push(f.map, f.normalMap, f.roughnessMap); bau[k] = M(netz(n[k], b), stoff(f, halb && (p.i === 1 || p.i === 3) ? 'nass' : halb)); }
+    for (const k of Object.keys(n)) { const halb = k === 'h' || k === 'v', f = await flaeche(halb ? `${p.e.name}_${k}` : k); tex.push(f.map, f.normalMap, f.roughnessMap); bau[k] = M(netz(n[k], b), stoff(f, /^zucker/.test(k) ? 'gold' : halb && (p.i === 1 || p.i === 3) ? 'nass' : halb)); }
     const gh = p.g.clone(); gh.setDrawRange(0, p.n.ganz); const haut = [1, -1].map(x => { const [g, m] = M(gh, stoff(p.fl, true, x, p.riss)), o = zUp(koerper(p.n, g, m)); o.children[0].layers.set(1); return o; }); // the skin throws no shadow of its own
     const H = gruppe(zUp(koerper(n.h, ...bau.h)), haut[0]), HV = gruppe(zUp(koerper(n.v, ...bau.v)), haut[1]), zu = S.quer.ruhe[p.i].zu.map(([m]) => { const g = koerper(n[m], ...bau[m]); g.rotation.order = 'ZYX'; return g; }), feld = gruppe(...zu);
     p.root.add(H, HV); szene.add(feld); feld.visible = H.visible = HV.visible = false; p.halb = { H, HV, haut, zu, feld, weg() { p.root.remove(H, HV); szene.remove(feld); geo.forEach(g => g.dispose()); mat.forEach(m => m.dispose()); tex.forEach(t => t.dispose()); } }; if (ren.compileAsync) { H.visible = HV.visible = feld.visible = true; await Promise.race([ren.compileAsync(p.root, kam, szene).then(() => ren.compileAsync(feld, kam, szene)), new Promise(r => setTimeout(r, 2500))]); }
