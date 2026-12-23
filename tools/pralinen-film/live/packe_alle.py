@@ -1,7 +1,8 @@
 """python live/packe_alle.py: roh/ -> live/alle/ (one file of meshes per variety, textures, movement of the approved film as numbers). Missing parts are skipped, unchanged pictures are kept."""
 import json,os,subprocess,sys,numpy as np
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image
+from PIL import Image,ImageChops,ImageDraw,ImageFilter
+from scipy.ndimage import distance_transform_edt
 sys.path.insert(0,'film'); from lib import vn,fbm; from gruppe import PLATZ_MARZIPAN; from huelle import formen
 KL='klein' in sys.argv; MM='k' if KL else 'm'; D='live/roh/'; Z='live/alle/'; os.makedirs(Z+'m',exist_ok=True); os.makedirs(Z+'k',exist_ok=True)  # "klein": the same with smaller pictures, for phones and tablets
 Z2='live/bilder_k' if KL else 'live/bilder'; os.makedirs(Z2,exist_ok=True); buendel=[]  # pictures are kept there and end up inside the .bin files
@@ -45,6 +46,14 @@ class Datei:
         for x in('f.webp','n.avif','r.webp'): b=open(f'{Z2}/{name}_{x}','rb').read(); s.bi[f'{name}_{x}']=[len(s.b),len(b)]; s.b+=b
     def ende(s): open(f'{Z}{MM}/{s.n}.bin','wb').write(s.b)
 bilder=[]
+def fuellung(q,gr):
+    '''white where a half shows its filling: the page makes it more matt than the chocolate'''
+    m=Image.new('L',(gr,gr),0); z=np.load(q+'.npz')
+    if 'teile' in z and str(z['teile'][0]).startswith('fuellung'):
+        d=ImageDraw.Draw(m); n=int(z['stk'][0]); t=np.load(q+'.npz')['f'][:n]; u=z['uv']*gr; u[:,1]=gr-u[:,1]
+        for a in u[t]: d.polygon([tuple(x) for x in a.tolist()],fill=255,outline=255)
+        m=m.filter(ImageFilter.MaxFilter(3))
+    return m
 def bild(name,gr,quelle=None):
     if KL: gr={1536:768,1024:512,768:448}.get(gr,320)
     q=D+(quelle or name)
@@ -52,8 +61,10 @@ def bild(name,gr,quelle=None):
     z=f'{Z2}/{name}'
     if os.path.exists(z+'_r.webp') and os.path.getmtime(z+'_r.webp')>os.path.getmtime(q+'_ao.png'): return
     def tu():
-        L=lambda a,m:Image.open(f'{q}_{a}.png').convert(m).resize((gr,gr),Image.LANCZOS if a!='ao' else Image.BICUBIC)
-        L('farbe','RGB').save(z+'_f.webp',quality=82,method=5); L('normal','RGB').save(z+'_n.avif',quality=72,subsampling='4:4:4',speed=6); a,r=L('ao','L'),L('rau','L'); Image.merge('RGB',(a,r,r)).save(z+'_r.webp',quality=74,method=5)
+        F_=np.asarray(Image.open(q+'_farbe.png').convert('RGB')).astype(int); leer=F_.sum(2)<14; wo=distance_transform_edt(leer,return_distances=False,return_indices=True)  # the gaps between the patches are black: fill them from the nearest patch, or they bleed in as dark scratches when seen small
+        def voll(a,m): x=np.asarray(Image.open(f'{q}_{a}.png').convert(m)); h=len(leer)//len(x); w=wo if h==1 else distance_transform_edt(leer[::h,::h],return_distances=False,return_indices=True); return Image.fromarray(x[tuple(w)])
+        L=lambda a,m:voll(a,m).resize((gr,gr),Image.LANCZOS if a!='ao' else Image.BICUBIC)
+        L('farbe','RGB').save(z+'_f.webp',quality=82,method=5); L('normal','RGB').save(z+'_n.avif',quality=72,subsampling='4:4:4',speed=6); a,r,fu=L('ao','L'),L('rau','L'),fuellung(q,gr); a=Image.composite(ImageChops.lighter(a,Image.new('L',a.size,105)),a,fu); Image.merge('RGB',(a,r,fu)).save(z+'_r.webp',quality=74,method=5)
     bilder.append(tu)
 B=Datei('basis'); S=dict(sorten=[]); fehlt=[]; BAU=json.load(open('film/bau.json'))['P']
 q=np.load(D+'splitter.npz'); B.netz('splitter',q,teil=q['teil'].tolist())
