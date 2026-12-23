@@ -8,7 +8,7 @@ Z2='live/bilder'; os.makedirs(Z2,exist_ok=True); buendel=[]  # pictures are kept
 SORTEN=['lebkuchen','maracuja','kaffee','himbeer','nougat','mandel','pistazie']; SEED=[4,2,3,1,5,6,7]; AB=[0,0,0,0,0,-.16,-.18]
 # ingredients: model, the place in the film's list it takes, size; the first entry of each variety is followed around the praline
 T={'lebkuchen':[('zimt1',None),('zimt2',None),('zeste1',None),('zeste2',None),('vanille1',None),('vanille2',None)],
- 'maracuja':[('frucht',0,1),('scheibe',1,1),('wuerfel',2,1.15),('frucht',3,.92),('mango',4,1),('wuerfel',6,.95)],
+ 'maracuja':[('schnitt1',0,1),('scheibe',1,1),('schnitt2',2,1),('frucht',3,.92),('mango',4,1),('wuerfel',6,.95),('wuerfel',7,.9)],
  'kaffee':[('bohne1',3,1),('bohne2',4,1),('bohne2',5,1),('bohne1',6,1),('bohne1',7,1),('bohne2',8,1)],
  'himbeer':[('beere1',0,1),('beere2',1,1),('beere2',2,1),('beere1',3,1),('stueck1',4,1.15),('stueck2',5,1.1),('stueck1',7,1)],
  'nougat':[('nuss',0,1),('kern1',1,1),('nussschale',2,1),('kern2',3,1),('kern1',4,1),('nuss',5,1)],

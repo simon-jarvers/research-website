@@ -4,13 +4,20 @@ import bpy,sys,json,time,numpy as np,xatlas
 from mathutils import Matrix
 ziel=sys.argv[1]; t0=time.time(); D='live/roh/'
 bpy.ops.wm.open_mainfile(filepath='film/bau.blend'); ob=bpy.data.objects; I={p['root']:p for p in json.load(open('film/bau.json'))['P']}; s=bpy.context.scene
-ZU=dict(mango=('maracuja',4),frucht=('maracuja',5),scheibe=('maracuja',1),wuerfel=('maracuja',6),bohne1=('kaffee',3),bohne2=('kaffee',4),beere1=('himbeer',0),beere2=('himbeer',2),stueck1=('himbeer',5),stueck2=('himbeer',6),nuss=('nougat',0),kern1=('nougat',1),kern2=('nougat',3),nussschale=('nougat',2),mandel1=('mandel',0),mandel2=('mandel',1),pist1=('pistazie',0),pist2=('pistazie',2),pist3=('pistazie',1))
+ZU=dict(schnitt1=('maracuja',0),schnitt2=('maracuja',2),mango=('maracuja',4),frucht=('maracuja',5),scheibe=('maracuja',1),wuerfel=('maracuja',6),bohne1=('kaffee',3),bohne2=('kaffee',4),beere1=('himbeer',0),beere2=('himbeer',2),stueck1=('himbeer',5),stueck2=('himbeer',6),nuss=('nougat',0),kern1=('nougat',1),kern2=('nougat',3),nussschale=('nougat',2),mandel1=('mandel',0),mandel2=('mandel',1),pist1=('pistazie',0),pist2=('pistazie',2),pist3=('pistazie',1))
 netze=lambda n:[o.name for o in ob[n].children_recursive if o.type=='MESH']
-if ziel in ZU: name,j=ZU[ziel]; wurzel=I[name]['zu'][j][0]; teile=netze(wurzel); art='z'; gr=768
+if ziel in ZU: name,j=ZU[ziel]; wurzel=I[name]['zu'][j][0]; teile=netze(wurzel); art='z'; gr=1024 if ziel.startswith('schnitt') else 768
 else:
     name,art=ziel.rsplit('_',1); p=I[name]; gr=1024 if art=='zu' else 1536
     if art=='zu': wurzel=p['root']; teile=[p['ganz']]+[n for k in('H','V') for n in netze(p[k]) if n not in p['halb']]
     else: wurzel=p[art.upper()]; teile=netze(wurzel)
+kerne=[n for n in teile if n.split('.')[0]=='k'] if ziel.startswith('schnitt') else []
+if kerne:  # clear pulp is too dear for a browser: the seeds are painted into an opaque, wet surface instead, the deeper the paler
+    pu=next(n for n in teile if ob[n].data.materials[0].name=='pulp'); teile=[n for n in teile if n not in kerne and ob[n].data.materials[0].name!='saft']; m=ob[pu].data; v=np.empty(len(m.vertices)*3); m.vertices.foreach_get('co',v); v=v.reshape(-1,3); sys.path.insert(0,'film'); from lib import fbm
+    t=np.clip(.5+.6*fbm(v*6,3,4),0,1)[:,None]; c=np.array([.62,.17,.006])*(1-t)+np.array([.86,.36,.018])*t; g=lambda a,b,x:(lambda u:u*u*(3-2*u))(np.clip((x-a)/(b-a),0,1))
+    for n in kerne:
+        o=ob[n]; q=v-np.array(o.location); a=o.rotation_euler.z; x,y=q[:,0]*np.cos(a)+q[:,1]*np.sin(a),-q[:,0]*np.sin(a)+q[:,1]*np.cos(a); e=np.hypot(x/.066,y/(.040*(1-.35*x/.066).clip(.5,1.5))); oben=(v[:,2]>-.17); ti=float(np.clip(-o.location.z/.11,0,1)); k=((1-g(.95,1.25,e))*(.98-.10*ti)*oben)[:,None]; h=(np.exp(-((e-1.75)/.45)**2)*.40*oben)[:,None]; c=c*(1-h)+np.array([.95,.50,.045])*h; c=c*(1-k)+np.array([.022,.013,.006])*k
+    at=m.color_attributes.new('Pulp','FLOAT_COLOR','POINT'); at.data.foreach_set('color',np.c_[c,np.ones(len(c))].astype(np.float32).ravel()); mt=bpy.data.materials.new('pulpfest'); mt.use_nodes=True; bs=next(x for x in mt.node_tree.nodes if x.type=='BSDF_PRINCIPLED'); an_=mt.node_tree.nodes.new('ShaderNodeVertexColor'); an_.layer_name='Pulp'; mt.node_tree.links.new(an_.outputs[0],bs.inputs['Base Color']); bs.inputs['Roughness'].default_value=.27; m.materials.clear(); m.materials.append(mt)
 def ab(n):
     M=Matrix(); o=ob[n]
     while o and o.name!=wurzel:
@@ -39,6 +46,7 @@ for o in hoch:  # built inside out? Cycles does not mind, a browser does
     if np.einsum('ij,ij->',a[f[:,0]],np.cross(a[f[:,1]],a[f[:,2]]))<0: m.flip_normals(); print('umgedreht',o.name)
 def anzahl(n,o):
     g=max(o.dimensions)
+    if ziel.startswith('schnitt'): return 4000
     if art=='z': return 0 if n.startswith('h') and name=='himbeer' else 7000//max(1,sum(not x.startswith('h') for x in teile)) if name=='himbeer' else 7000//len(teile)
     if n.startswith('ganz'): return 9000
     if n.startswith('schale'): return 22000
