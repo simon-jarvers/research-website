@@ -2,7 +2,7 @@
 import json,os,subprocess,sys,numpy as np
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
-sys.path.insert(0,'film'); from lib import vn,fbm
+sys.path.insert(0,'film'); from lib import vn,fbm; from gruppe import PLATZ_MARZIPAN; from huelle import formen
 KL='klein' in sys.argv; MM='k' if KL else 'm'; D='live/roh/'; Z='live/alle/'; os.makedirs(Z+'m',exist_ok=True); os.makedirs(Z+'k',exist_ok=True)  # "klein": the same with smaller pictures, for phones and tablets
 Z2='live/bilder_k' if KL else 'live/bilder'; os.makedirs(Z2,exist_ok=True); buendel=[]  # pictures are kept there and end up inside the .bin files
 SORTEN=['lebkuchen','maracuja','kaffee','himbeer','nougat','mandel','pistazie']; SEED=[4,2,3,1,5,6,7]; AB=[0,0,0,0,0,-.16,-.18]
@@ -45,8 +45,7 @@ def bild(name,gr,quelle=None):
     bilder.append(tu)
 B=Datei('basis'); S=dict(sorten=[]); fehlt=[]; BAU=json.load(open('film/bau.json'))['P']
 q=np.load(D+'splitter.npz'); B.netz('splitter',q,teil=q['teil'].tolist())
-q=dict(np.load(D+'tuete.npz')); z=q['b'][:,2]; x=np.clip((z-1.2)/(z.max()-1.2),0,1); q['b'][:,2]=z+1.75*x**1.5  # open film keeps nearly its closed height (9.7 of 10.1)
-q['nb']=q['nb']/np.c_[np.ones((len(z),2)),1+1.75*1.5*x**.5/(z.max()-1.2)]; q['nb']/=np.linalg.norm(q['nb'],axis=1)[:,None]+1e-9
+q=formen(D)
 lo=np.minimum(q['a'].min(0),q['b'].min(0)); w=float((np.maximum(q['a'].max(0),q['b'].max(0))-lo).max()); P=lambda x:B.an(np.c_[np.round((x-lo)/w*65535),np.zeros(len(x))].astype(np.uint16)); N=lambda x:B.an(np.c_[np.round(x*127),np.zeros(len(x))].astype(np.int8))
 B.i['tuete']=dict(n=len(q['a']),i=q['f'].size,lo=lo.round(5).tolist(),w=round(w,5),a=P(q['a']),b=P(q['b']),na=N(q['na']),nb=N(q['nb']),f=B.an(q['f'].astype(np.uint16)))
 B.i['lut']=B.an(np.fromfile(D+'lut.bin',np.uint8))
@@ -70,6 +69,10 @@ for d in buendel: [d.dazu(x) for x in d.namen]; d.ende()
 def qm(a,b): (w,x,y,z),(W,X,Y,Q)=(a[...,3],*(a[...,i] for i in range(3))),(b[...,3],*(b[...,i] for i in range(3))); return np.stack([w*X+x*W+y*Q-z*Y,w*Y-x*Q+y*W+z*X,w*Q+x*Y-y*X+z*W,w*W-x*X-y*Y-z*Q],-1)
 def achse(a,w): a=np.array(a)/np.linalg.norm(a); return np.c_[a[None]*np.sin(w/2)[:,None],np.cos(w/2)]
 def misch(a,b,u): b=b*(1 if a@b>=0 else -1); q=a*(1-u[:,None])+b*u[:,None]; return q/np.linalg.norm(q,axis=1)[:,None]
+def marzipan(f,art,J):
+    '''above the bag both marzipans take one place; their own scenes stay where they are'''
+    t=np.arange(len(f))/40; g=lambda a,b:(lambda u:u*u*u*(u*(6*u-15)+10))(np.clip((t-a)/(b-a),0,1))
+    for i,w in((5,1-g(1.42,1.95)),(6,g(8.84,9.26))): f[:,11+i*8:14+i*8]+=w[:,None]*(np.array(PLATZ_MARZIPAN[art])-np.array(J['ruhe'][i]['ort']))
 def fluege(f,art):
     '''flights out of and into the bag from fluege.py: one smooth curve each, nobody in anybody's way; the pralines sway instead of spinning'''
     t=np.arange(len(f))/40
@@ -95,6 +98,6 @@ for art,pf in(('quer','film/pose40.json'),('hoch','film/pose40h.json')):
         else: U=[[m,L[p][0],L[p][1]*g,L[(*d,p)[0]][2]] for m,p,g,*d in T[n]]  # a fourth number: turned like the thing in that place
         A.append(dict(s=r['s'],d=r['d'],ort=r['ort'],zu=[[m,[round(float(c),4) for c in p],round(float(k),4),[round(float(c),4) for c in ro]] for m,p,k,ro in U]))
     f=np.array([x['kam'][:7]+[x['offen']]+x['clip']+[c for p in x['p'] for c in [float(p['da'])]+p['root'][:7]] for x in J['f']],np.float32); assert abs(np.array([p['root'][7] for x in J['f'] for p in x['p']])-1).max()<1e-6
-    fluege(f,art); f.tofile(f'{Z}m/{art}.bin'); S[art]=dict(ruhe=A,spur=json.load(open(f'final/{art}_spur.json')),breit=f.shape[1])
+    marzipan(f,art,J); fluege(f,art); f.tofile(f'{Z}m/{art}.bin'); S[art]=dict(ruhe=A,spur=json.load(open(f'final/{art}_spur.json')),breit=f.shape[1])
 json.dump(S,open(Z+('szene_k.json' if KL else 'szene.json'),'w'),separators=(',',':'))
 print('fehlt',fehlt); print(sum(os.path.getsize(Z+MM+'/'+x) for x in os.listdir(Z+MM))>>10,'KB',{n:sum(os.path.getsize(Z+MM+'/'+x) for x in os.listdir(Z+MM) if x.startswith(n))>>10 for n in SORTEN+['basis']})

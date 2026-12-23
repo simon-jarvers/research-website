@@ -8,3 +8,6 @@ for a in('quer','hoch'):
         for i in range(6):
             for k in range(i): d=np.linalg.norm(p[:,i]-p[:,k],axis=1); s=min(R[W[i]]+R[W[k]],d[0 if nm=='raus' else -1]); m=min(m,(d-s).min())
         q=p[::4]; print(a,nm,'smallest gap',round(m,3),'max speed',round(np.linalg.norm(np.diff(q,axis=0),axis=2).max()*40,1),'max jump in speed',round(np.linalg.norm(np.diff(q,2,axis=0),axis=2).max()*40,2))
+
+    # while the camera pulls back after the last scene and the group gathers again
+    m0=(x>354)&(x<=372); p=P[m0][:,[0,1,2,3,4,6]]; print(a,'gathering, smallest gap',round(min((np.linalg.norm(p[:,i]-p[:,k],axis=1)-R[[0,1,2,3,4,6][i]]-R[[0,1,2,3,4,6][k]]).min() for i in range(6) for k in range(i)),2))

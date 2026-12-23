@@ -15,7 +15,7 @@ Same two lamps, same colour look (a table exported from Blender) and same moveme
 ## The whole film live (alle/)
 
 1. `bash live/backalles.sh` bakes every variety and ingredient (`backen2.py`), `python live/tuete_live.py` makes the light bag.
-   `python live/fluege.py <quer|hoch> <raus|rein> [seed]` searches the flights out of and into the bag (about a minute each); `abstand.py` checks that nobody touches, `clipweg.py` the clip's distance to the film.
+   `python live/fluege.py <quer|hoch> <raus|rein> [seed]` searches the flights out of and into the bag (about a minute each); `abstand.py` checks that nobody touches, `clipnah.py` the clip against the film. `gruppe.py` holds the place both marzipans share, `huelle.py` the bag's two shapes. A seed as third argument writes to a file of its own (`flug_…_<seed>.npz`); copy the best one over the name without the number.
 2. `python live/packe_alle.py` packs one `.bin` per variety plus `basis.bin` (closed pralines, bag) and the recorded path.
 3. `bash live/bau2.sh` bundles `alle.js`. Check with `vgl2.sh` (live above, film below) and `bedien2.js` (visitor test).
 

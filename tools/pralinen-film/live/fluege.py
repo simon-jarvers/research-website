@@ -2,8 +2,9 @@
 Each one flies a single smooth curve (Bezier). Start times and curves are searched together so that all keep their distance, stay inside the bag's film and move calmly."""
 import sys,json,numpy as np,time
 from scipy.optimize import minimize
+from gruppe import PLATZ_MARZIPAN
 fmt,ri=sys.argv[1:3]; F=8.9; T0=time.time(); J=json.load(open('film/pose40.json' if fmt=='quer' else 'film/pose40h.json')); raus=ri=='raus'; W=[0,1,2,3,4,5 if raus else 6]; n=6
-X=np.array([[0.08,2.43,0.79],[-0.4,1.0,-0.8],[1.39,1.9,-0.74],[-1.39,2.7,-0.66],[-1.39,1.0,0.86],[1.23,0.52,0.5],[1.23,0.6,0.73]])[W]; O=np.array([J['ruhe'][i]['ort'] for i in W]); R=np.array([1.04]*5+[1.40 if raus else 1.18]); RANG=np.array([1,3,2,0,4,5])
+X=np.array([[0.08,2.43,0.79],[-0.4,1.0,-0.8],[1.39,1.9,-0.74],[-1.39,2.7,-0.66],[-1.39,1.0,0.86],[1.23,0.52,0.5],[1.23,0.6,0.73]])[W]; O=np.array([J['ruhe'][i]['ort'] for i in W],float); O[5]=PLATZ_MARZIPAN[fmt]; R=np.array([1.04]*5+[1.40 if raus else 1.18]); RANG=np.array([1,3,2,0,4,5])
 st=lambda a,b,x:(lambda u:u*u*(3-2*u))(np.clip((x-a)/(b-a),0,1))
 if raus: t=np.linspace(.44,1.40,90); offen=st(.40,.62,t); ts0=.50+RANG*.055; d0=np.full(n,.52); LO,HI,DM=.47,1.38,(.42,.62)
 else: t=np.linspace(F+.36,F+1.31,90); offen=1+0*t; ts0=F+.40+(5-RANG)*.06; d0=np.full(n,.52); LO,HI,DM=F+.37,F+1.29,(.40,.60)
@@ -27,4 +28,4 @@ best=None; r=np.random.default_rng(int(sys.argv[3]) if len(sys.argv)>3 else 0)
 while time.time()-T0<55:
     q=minimize(kosten,r.normal(size=60)*.45,method='L-BFGS-B',options=dict(maxiter=110,maxfun=9000))
     if best is None or q.fun<best.fun: best=q; print(round(time.time()-T0),round(q.fun,3),np.round(kosten(q.x,True),3),flush=True)
-P,ts,d=weg(best.x,np.arange(427)/40); u=g((np.arange(427)[:,None]/40-ts)/d); np.savez(f'live/roh/flug_{fmt}_{ri}',P=P,u=u,ts=ts,d=d,W=W,O=O); print(fmt,ri,np.round(ts,3),np.round(d,2))
+P,ts,d=weg(best.x,np.arange(427)/40); u=g((np.arange(427)[:,None]/40-ts)/d); np.savez(f'live/roh/flug_{fmt}_{ri}'+('_'+sys.argv[3] if len(sys.argv)>3 else ''),P=P,u=u,ts=ts,d=d,W=W,O=O); print(fmt,ri,np.round(ts,3),np.round(d,2))
