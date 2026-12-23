@@ -11,3 +11,9 @@ Run from the working folder that holds `film/bau.blend`, `final/` and this folde
     bash live/vgl.sh 2.15,2.55       # live above, film below
 
 Same two lamps, same colour look (a table exported from Blender) and same movement as the film (`pose40*.json`).
+
+## The whole film live (alle/)
+
+1. `bash live/backalles.sh` bakes every variety and ingredient (`backen2.py`), `python live/tuete_live.py` makes the light bag.
+2. `python live/packe_alle.py` packs one `.bin` per variety plus `basis.bin` (closed pralines, bag) and the recorded path.
+3. `bash live/bau2.sh` bundles `alle.js`. Check with `vgl2.sh` (live above, film below) and `bedien2.js` (visitor test).

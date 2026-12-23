@@ -17,13 +17,17 @@ def ab(n):
         if o.name in(I[name]['H'],I[name]['V']): break  # both halves rest at zero while the praline is whole
         M=o.matrix_parent_inverse@o.matrix_basis@M; o=o.parent
     return M
-staub=[n for n in teile if name=='kaffee' and n.startswith('g')]; teile=[n for n in teile if n not in staub]; hoch=[]
+staub=[n for n in teile if name=='kaffee' and n.split('.')[0]=='g']; teile=[n for n in teile if n not in staub]; hoch=[]
 for n in teile: q=bpy.data.objects.new('hoch_'+n,ob[n].data.copy()); q.matrix_world=ab(n); s.collection.objects.link(q); hoch.append(q)
 nurhoch=[]
 if staub:
     V=[];F=[];k=0
     for n in staub:
         o=ob[n]; m=o.data; v=np.empty(len(m.vertices)*3); m.vertices.foreach_get('co',v); M=np.array(ab(n)); v=v.reshape(-1,3)@M[:3,:3].T+M[:3,3]; f=np.empty(len(m.polygons)*3,int); m.polygons.foreach_get('vertices',f); V.append(v); F.append(f.reshape(-1,3)+k); k+=len(v)
+    if art=='zu':  # the film left the line of the break free of dust; on the closed praline that would give it away
+        for v,f in list(zip(V,F)):
+            c=v.mean(0)
+            if .05<=abs(c[1])<.105: q=c.copy(); q[1]-=np.sign(c[1])*.052; q*=np.linalg.norm(c)/np.linalg.norm(q); V.append(v-c+q); F.append(f-f.min()+k); k+=len(v)
     m=bpy.data.meshes.new('staub'); m.from_pydata(np.concatenate(V).tolist(),[],np.concatenate(F).tolist()); m.materials.append(bpy.data.materials['cocoa']); q=bpy.data.objects.new('staub',m); s.collection.objects.link(q); nurhoch=[q]
 b_=set(hoch+nurhoch); bpy.data.batch_remove([o for o in ob if o not in b_])
 for m in bpy.data.materials:

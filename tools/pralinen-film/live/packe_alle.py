@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 sys.path.insert(0,'film'); from lib import vn,fbm
 D='live/roh/'; Z='live/alle/'; os.makedirs(Z+'m',exist_ok=True)
+Z2='live/bilder'; os.makedirs(Z2,exist_ok=True); buendel=[]  # pictures are kept there and end up inside the .bin files
 SORTEN=['lebkuchen','maracuja','kaffee','himbeer','nougat','mandel','pistazie']; SEED=[4,2,3,1,5,6,7]; AB=[0,0,0,0,0,-.16,-.18]
 # ingredients: model, the place in the film's list it takes, size; the first entry of each variety is followed around the praline
 T={'lebkuchen':[('zimt1',None),('zimt2',None),('zeste1',None),('zeste2',None),('vanille1',None),('vanille2',None)],
@@ -15,17 +16,19 @@ T={'lebkuchen':[('zimt1',None),('zimt2',None),('zeste1',None),('zeste2',None),('
  'pistazie':[('pist1',0,1),('pist3',1,1),('pist2',2,1),('pist1',3,1),('pist2',4,1),('pist2',5,1)]}
 PLATZ=[(2,(.25,-.80,.2),.76,.04,.56),(5,(.1,-1.32,.3),.95,.2,0),(4,(.5,.5,0),.95,.1,0),(1,(1.2,-.7,.5),1,-.1,0),(0,(0,-.55,.2),.9,-.22,.1),(3,(.4,.45,-.1),.9,.34,0)] # Spekulatius, mixed as approved
 class Datei:
-    def __init__(s,n): s.n=n; s.b=bytearray(); s.i={}
+    def __init__(s,n): s.n=n; s.b=bytearray(); s.i={}; s.bi={}; s.namen=[]
     def an(s,a): s.b+=b'\0'*(-len(s.b)%4); p=len(s.b); s.b+=a.tobytes(); return p
     def netz(s,name,q,**kw):
         v=q['v']; lo=v.min(0); w=float((v.max(0)-lo).max()); f=q['f'].ravel(); nn=q['n']/np.maximum(np.linalg.norm(q['n'],axis=1)[:,None],1e-9); k=2 if len(v)<65536 else 4
         s.i[name]=dict(n=len(v),i=len(f),k=k,lo=[round(float(x),5) for x in lo],w=round(w,5),v=s.an(np.c_[np.round((v-lo)/w*65535),np.zeros(len(v))].astype(np.uint16)),nn=s.an(np.c_[np.round(nn*127),np.zeros(len(v))].astype(np.int8)),uv=s.an(np.round(np.clip(q['uv'],0,1)*65535).astype(np.uint16)),f=s.an(f.astype(np.uint16 if k==2 else np.uint32)),**kw)
+    def dazu(s,name):
+        for x in('f.webp','n.avif','r.webp'): b=open(f'{Z2}/{name}_{x}','rb').read(); s.bi[f'{name}_{x}']=[len(s.b),len(b)]; s.b+=b
     def ende(s): open(f'{Z}m/{s.n}.bin','wb').write(s.b)
 bilder=[]
 def bild(name,gr,quelle=None):
     q=D+(quelle or name)
     if not os.path.exists(q+'_ao.png'): return
-    z=f'{Z}m/{name}'
+    z=f'{Z2}/{name}'
     if os.path.exists(z+'_r.webp') and os.path.getmtime(z+'_r.webp')>os.path.getmtime(q+'_ao.png'): return
     def tu():
         L=lambda a,m:Image.open(f'{q}_{a}.png').convert(m).resize((gr,gr),Image.LANCZOS if a!='ao' else Image.BICUBIC)
@@ -40,17 +43,19 @@ RN=160; RW=2.; gx,gz=np.meshgrid(np.linspace(-RW,RW,RN),np.linspace(-RW,RW,RN));
 for i,n in enumerate(SORTEN):
     sd=SEED[i]; F=AB[i]+.045*vn(G*1.4+sd)+.040*fbm(G*2.6,4,sd+1,.55)+.010*fbm(G*13,2,sd+2); e=dict(name=n,ab=AB[i],bruch=B.an(np.round(F*1e4).astype(np.int16)),da=True); S['sorten'].append(e); d=Datei(n)
     zu=f'{D}{n}_zu.npz'
-    if os.path.exists(zu): q=np.load(zu); B.netz(n,q,ganz=int(q['stk'][0])*3); bild(n+'_zu',768)
+    if os.path.exists(zu): q=np.load(zu); B.netz(n,q,ganz=int(q['stk'][0])*3); bild(n+'_zu',768); B.namen.append(n+'_zu')
     else: fehlt.append(n+'_zu')
     for a in 'hv':
         x=a if n=='lebkuchen' else f'{n}_{a}'
-        if os.path.exists(f'{D}{x}_ao.png'): d.netz(a,np.load(f'{D}{x}.npz')); bild(f'{n}_{a}',1536,x)
+        if os.path.exists(f'{D}{x}_ao.png'): d.netz(a,np.load(f'{D}{x}.npz')); bild(f'{n}_{a}',1536,x); d.namen.append(f'{n}_{a}')
         else: e['da']=False; fehlt.append(x)
     for m in dict.fromkeys(z[0] for z in T[n]):
-        if os.path.exists(f'{D}{m}_ao.png'): d.netz(m,np.load(f'{D}{m}.npz')); bild(m,768 if n in('lebkuchen','maracuja','himbeer') else 512)
+        if os.path.exists(f'{D}{m}_ao.png'): d.netz(m,np.load(f'{D}{m}.npz')); bild(m,768 if n in('lebkuchen','maracuja','himbeer') else 512); d.namen.append(m)
         else: e['da']=False; fehlt.append(m)
-    d.ende(); e['netze']=d.i
-B.ende(); S['netze']=B.i
+    e['netze']=d.i; e['bilder']=d.bi; buendel.append(d)
+S['netze']=B.i; S['bilder']=B.bi; buendel.append(B)
+with ThreadPoolExecutor(3) as p: list(p.map(lambda t:t(),bilder))
+for d in buendel: [d.dazu(x) for x in d.namen]; d.ende()
 tiefe=[-3.5,2.6,-1.6,1.4,-5.5,3.4,-2.6,.8,-4.4,1.9,-6,.4]
 for art,pf in(('quer','film/pose40.json'),('hoch','film/pose40h.json')):
     J=json.load(open(pf)); H=art=='hoch'; A=[]
@@ -70,5 +75,4 @@ for art,pf in(('quer','film/pose40.json'),('hoch','film/pose40h.json')):
     f=np.array([x['kam'][:7]+[x['offen']]+x['clip']+[c for p in x['p'] for c in [float(p['da'])]+p['root'][:7]] for x in J['f']],np.float32); assert abs(np.array([p['root'][7] for x in J['f'] for p in x['p']])-1).max()<1e-6
     f.tofile(f'{Z}m/{art}.bin'); S[art]=dict(ruhe=A,spur=json.load(open(f'final/{art}_spur.json')),breit=f.shape[1])
 json.dump(S,open(Z+'szene.json','w'),separators=(',',':'))
-with ThreadPoolExecutor(3) as p: list(p.map(lambda t:t(),bilder))
 print('fehlt',fehlt); print(sum(os.path.getsize(Z+'m/'+x) for x in os.listdir(Z+'m'))>>10,'KB',{n:sum(os.path.getsize(Z+'m/'+x) for x in os.listdir(Z+'m') if x.startswith(n))>>10 for n in SORTEN+['basis']})
