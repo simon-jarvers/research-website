@@ -1,1 +1,0 @@
-cd live && npm/node_modules/.bin/esbuild live.js --bundle --minify --format=esm --alias:three=./npm/node_modules/three/build/three.module.js --alias:three/addons=./npm/node_modules/three/examples/jsm --outfile=seite/live.min.js --log-level=warning

@@ -1,36 +1,287 @@
-<!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>Pralinen: Blocking</title>
-<meta name="claude:search" content="Low-res blocking scene for a praline scroll film. Scroll or press play to watch pralines rise out of a gift bag, then meet seven of them one at a time as each opens and closes, until they drop back into the bag. Sliders set camera distance, arc, text size and timing per scene, and the settings can be copied. Previz, animatic, camera layout tool.">
-<meta name="viewport" content="width=device-width,initial-scale=1"><link rel="modulepreload" href="three.module.min.js">
-<style>
-@font-face{font-family:"Hanken Grotesk";src:url(hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{--ink:#24110a;color-scheme:light}*{box-sizing:border-box;min-width:0}
-body{margin:0;color:var(--ink);background:#86b4e5;font:500 15px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
-#film{position:relative}#buehne{position:sticky;top:0;height:100vh;height:100dvh;overflow:clip}
-#buehne>canvas,#worte{position:absolute;inset:0;width:100%;height:100%}#worte{pointer-events:none}
-.wort{position:absolute;left:50%;top:50%;transform-origin:0 0;display:grid;gap:16px;visibility:hidden}
-.wort h1,.wort h2,.wort p{margin:0}.wort h1,.wort h2{font-size:62px;font-weight:750;letter-spacing:-.035em;line-height:.96;text-wrap:balance}.wort p{font-size:20px;line-height:1.4;text-wrap:pretty}.wort h1{white-space:pre-line}.wort h1~p{line-height:1.05}.wort .klein{font-size:17px}
-#warte{position:absolute;inset:0;display:grid;place-items:center;font-weight:700}.da #warte{display:none}
-#leiste{position:absolute;left:12px;right:12px;bottom:12px;background:#fff;border-radius:14px;padding:8px 10px;display:grid;gap:4px}
-#leiste>div{display:flex;gap:8px;align-items:center}#marken{overflow-x:auto;scrollbar-width:none}
-button,select{font:inherit;font-weight:650;color:var(--ink);background:#efe9e6;border:0;border-radius:9px;min-height:40px;padding:0 13px;cursor:pointer;white-space:nowrap;flex:none}button:hover{background:#e2d8d3}#marken button{min-height:34px;padding:0 10px;font-size:14px;background:none}#marken button[aria-current]{background:var(--ink);color:#fff}
-#spiel{background:var(--ink);color:#fff;min-width:74px}input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--ink);cursor:pointer}#zeit{flex:1}
-:focus-visible{outline:3px solid #c0392b;outline-offset:2px}
-#pult{position:absolute;right:12px;top:12px;width:286px;max-height:calc(100% - 128px);overflow:auto;background:#fff;border-radius:14px;padding:12px;display:grid;gap:8px}#pult[hidden]{display:none}
-#pult label{display:grid;grid-template-columns:1fr auto;font-weight:600}#pult label input[type=range]{grid-column:1/-1}output{font-variant-numeric:tabular-nums}#regler{display:grid;gap:1px}#pult select{width:100%}#pult .paar{display:flex;gap:8px;flex-wrap:wrap}#pult .paar button{flex:1}#pult label.haken{display:flex;gap:8px;align-items:center;min-height:32px}#folgen{width:18px;height:18px;accent-color:var(--ink)}
-#karte{width:100%;height:130px;background:#efe9e6;border-radius:9px}#text{width:100%;height:70px;font:13px monospace}
-@media(max-width:899px){#leiste>div:last-child{flex-wrap:wrap}#zeit{flex:1 1 60%}#pult{left:12px;width:auto;max-height:52%}#karte{height:120px}}
-</style></head><body>
-<main id="film"><div id="buehne"><canvas id="hinten"></canvas><div id="worte"></div><canvas id="vorn"></canvas><p id="warte">Loading the scene</p>
-<section id="pult" aria-label="Director controls" lang="en">
-<canvas id="karte" role="img" aria-label="Top view of the set with bag, pralines and camera path"></canvas>
-<select id="auswahl" aria-label="Scene to change"></select><div id="regler"></div>
-<div class="paar"><button type="button" id="seite"></button></div>
-<label class="haken" for="folgen"><input type="checkbox" id="folgen" checked>Controls follow the scene</label>
-<label for="r-scroll"><span>Scroll length, whole film</span><output id="o-scroll"></output><input type="range" id="r-scroll" min="1" max="3.5" step=".1"></label>
-<div class="paar"><button type="button" id="kopie">Copy settings</button><button type="button" id="zurueck">Reset</button></div><textarea id="text" aria-label="Settings" readonly hidden></textarea>
-</section>
-<div id="leiste" lang="en"><div id="marken"></div><div><button type="button" id="spiel">Play</button><input type="range" id="zeit" min="0" step=".005" value="0" aria-label="Position in the film"><button type="button" id="sprache"></button><button type="button" id="auf" aria-expanded="true" aria-controls="pult">Controls</button></div></div>
-</div></main>
-<script type="module">import('./regie.js').catch(e=>{console.error(e);document.getElementById('warte').textContent='The scene could not start: '+e.message})</script>
-</body></html>
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pralinen: Blocking</title>
+    <meta
+      name="claude:search"
+      content="Low-res blocking scene for a praline scroll film. Scroll or press play to watch pralines rise out of a gift bag, then meet seven of them one at a time as each opens and closes, until they drop back into the bag. Sliders set camera distance, arc, text size and timing per scene, and the settings can be copied. Previz, animatic, camera layout tool."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="modulepreload" href="three.module.min.js" />
+    <style>
+      @font-face {
+        font-family: "Hanken Grotesk";
+        src: url(hanken-grotesk.woff2) format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      :root {
+        --ink: #24110a;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #86b4e5;
+        font:
+          500 15px/1.4 "Hanken Grotesk",
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      #film {
+        position: relative;
+      }
+      #buehne {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100dvh;
+        overflow: clip;
+      }
+      #buehne > canvas,
+      #worte {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+      }
+      #worte {
+        pointer-events: none;
+      }
+      .wort {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform-origin: 0 0;
+        display: grid;
+        gap: 16px;
+        visibility: hidden;
+      }
+      .wort h1,
+      .wort h2,
+      .wort p {
+        margin: 0;
+      }
+      .wort h1,
+      .wort h2 {
+        font-size: 62px;
+        font-weight: 750;
+        letter-spacing: -0.035em;
+        line-height: 0.96;
+        text-wrap: balance;
+      }
+      .wort p {
+        font-size: 20px;
+        line-height: 1.4;
+        text-wrap: pretty;
+      }
+      .wort h1 {
+        white-space: pre-line;
+      }
+      .wort h1 ~ p {
+        line-height: 1.05;
+      }
+      .wort .klein {
+        font-size: 17px;
+      }
+      #warte {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+      }
+      .da #warte {
+        display: none;
+      }
+      #leiste {
+        position: absolute;
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        background: #fff;
+        border-radius: 14px;
+        padding: 8px 10px;
+        display: grid;
+        gap: 4px;
+      }
+      #leiste > div {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      #marken {
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      button,
+      select {
+        font: inherit;
+        font-weight: 650;
+        color: var(--ink);
+        background: #efe9e6;
+        border: 0;
+        border-radius: 9px;
+        min-height: 40px;
+        padding: 0 13px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex: none;
+      }
+      button:hover {
+        background: #e2d8d3;
+      }
+      #marken button {
+        min-height: 34px;
+        padding: 0 10px;
+        font-size: 14px;
+        background: none;
+      }
+      #marken button[aria-current] {
+        background: var(--ink);
+        color: #fff;
+      }
+      #spiel {
+        background: var(--ink);
+        color: #fff;
+        min-width: 74px;
+      }
+      input[type="range"] {
+        width: 100%;
+        height: 28px;
+        margin: 0;
+        accent-color: var(--ink);
+        cursor: pointer;
+      }
+      #zeit {
+        flex: 1;
+      }
+      :focus-visible {
+        outline: 3px solid #c0392b;
+        outline-offset: 2px;
+      }
+      #pult {
+        position: absolute;
+        right: 12px;
+        top: 12px;
+        width: 286px;
+        max-height: calc(100% - 128px);
+        overflow: auto;
+        background: #fff;
+        border-radius: 14px;
+        padding: 12px;
+        display: grid;
+        gap: 8px;
+      }
+      #pult[hidden] {
+        display: none;
+      }
+      #pult label {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        font-weight: 600;
+      }
+      #pult label input[type="range"] {
+        grid-column: 1/-1;
+      }
+      output {
+        font-variant-numeric: tabular-nums;
+      }
+      #regler {
+        display: grid;
+        gap: 1px;
+      }
+      #pult select {
+        width: 100%;
+      }
+      #pult .paar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      #pult .paar button {
+        flex: 1;
+      }
+      #pult label.haken {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        min-height: 32px;
+      }
+      #folgen {
+        width: 18px;
+        height: 18px;
+        accent-color: var(--ink);
+      }
+      #karte {
+        width: 100%;
+        height: 130px;
+        background: #efe9e6;
+        border-radius: 9px;
+      }
+      #text {
+        width: 100%;
+        height: 70px;
+        font: 13px monospace;
+      }
+      @media (max-width: 899px) {
+        #leiste > div:last-child {
+          flex-wrap: wrap;
+        }
+        #zeit {
+          flex: 1 1 60%;
+        }
+        #pult {
+          left: 12px;
+          width: auto;
+          max-height: 52%;
+        }
+        #karte {
+          height: 120px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="film">
+      <div id="buehne">
+        <canvas id="hinten"></canvas>
+        <div id="worte"></div>
+        <canvas id="vorn"></canvas>
+        <p id="warte">Loading the scene</p>
+        <section id="pult" aria-label="Director controls" lang="en">
+          <canvas id="karte" role="img" aria-label="Top view of the set with bag, pralines and camera path"></canvas>
+          <select id="auswahl" aria-label="Scene to change"></select>
+          <div id="regler"></div>
+          <div class="paar"><button type="button" id="seite"></button></div>
+          <label class="haken" for="folgen"><input type="checkbox" id="folgen" checked />Controls follow the scene</label>
+          <label for="r-scroll"
+            ><span>Scroll length, whole film</span><output id="o-scroll"></output><input type="range" id="r-scroll" min="1" max="3.5" step=".1"
+          /></label>
+          <div class="paar"><button type="button" id="kopie">Copy settings</button><button type="button" id="zurueck">Reset</button></div>
+          <textarea id="text" aria-label="Settings" readonly hidden></textarea>
+        </section>
+        <div id="leiste" lang="en">
+          <div id="marken"></div>
+          <div>
+            <button type="button" id="spiel">Play</button
+            ><input type="range" id="zeit" min="0" step=".005" value="0" aria-label="Position in the film" /><button type="button" id="sprache"></button
+            ><button type="button" id="auf" aria-expanded="true" aria-controls="pult">Controls</button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module">
+      import("./regie.js").catch((e) => {
+        console.error(e);
+        document.getElementById("warte").textContent = "The scene could not start: " + e.message;
+      });
+    </script>
+  </body>
+</html>

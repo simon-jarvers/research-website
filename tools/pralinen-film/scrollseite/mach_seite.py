@@ -1,15 +1,32 @@
 """python mach_seite.py: writes final/index.html with the words of block/texte.js as plain HTML in both languages"""
-import json,subprocess,os,html
-B=os.environ.get('BLOCK','block'); T=json.loads(subprocess.check_output(['node','--input-type=module','-e',f"import('{os.path.abspath(B)}/texte.js').then(t=>console.log(JSON.stringify(t)))"]))
-e=html.escape
-def wort(i,tag,x):
-    s=''
-    for l in('de','en'):
-        w=x[l]; s+=f'<div lang="{l}"><{tag}>{e(w[0]).replace("Mango-Maracuja","Mango-<br>Maracuja") if tag=="h2" else e(w[0])}</{tag}>'+''.join(f'<p{" class=klein" if k else ""}>{e(p)}</p>' for k,p in enumerate(w[1:]))+'</div>'
+
+import json, subprocess, os, html
+
+B = os.environ.get("BLOCK", "block")
+T = json.loads(
+    subprocess.check_output(
+        ["node", "--input-type=module", "-e", f"import('{os.path.abspath(B)}/texte.js').then(t=>console.log(JSON.stringify(t)))"]
+    )
+)
+e = html.escape
+
+
+def wort(i, tag, x):
+    s = ""
+    for l in ("de", "en"):
+        w = x[l]
+        s += (
+            f'<div lang="{l}"><{tag}>{e(w[0]).replace("Mango-Maracuja","Mango-<br>Maracuja") if tag=="h2" else e(w[0])}</{tag}>'
+            + "".join(f'<p{" class=klein" if k else ""}>{e(p)}</p>' for k, p in enumerate(w[1:]))
+            + "</div>"
+        )
     return f'<section class="wort">{s}</section>'
-W=[wort(0,'h1',T['anfang'])]+[wort(i,'h2',x) for i,x in enumerate(T['texte'])]+[wort(9,'h2',T['ende'])]
-farben=[T['blau']]+[x['flut'] for x in T['texte']]+[T['blau']]
-open('final/index.html','w').write('''<!DOCTYPE html>
+
+
+W = [wort(0, "h1", T["anfang"])] + [wort(i, "h2", x) for i, x in enumerate(T["texte"])] + [wort(9, "h2", T["ende"])]
+farben = [T["blau"]] + [x["flut"] for x in T["texte"]] + [T["blau"]]
+open("final/index.html", "w").write(
+    """<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8"><title>Vegane handgemachte Pralinen</title>
 <meta name="description" content="Vegane handgemachte Pralinen, Weihnachten 2026: Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und Marzipan.">
 <meta name="claude:search" content="Praline scroll film in final quality: a gift bag of vegan Christmas pralines opens, each praline breaks apart beside its German or English description, then all drop back into the bag. Landscape and phone versions, scrubbed by scrolling.">
@@ -34,9 +51,14 @@ body.still #leiste:not(:focus-within){opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){#leiste{transition:none}}
 </style><noscript><style>#film,#buehne{height:auto}.wort{position:static;visibility:visible;padding:24px}.wort>div{transform:none}#worte{position:static}#leiste,canvas{display:none}</style></noscript></head><body>
 <main id="film"><i id="mass"></i><div id="buehne"><canvas id="grund"></canvas><canvas id="bild"></canvas><div id="worte">
-'''+'\n'.join(W)+'''
+"""
+    + "\n".join(W)
+    + """
 </div></div></main>
 <div id="leiste"><span id="stand" role="status"></span><button type="button" id="spiel">Abspielen</button><button type="button" id="sprache" lang="en">English</button></div>
-<script>const FARBEN='''+json.dumps(farben)+'''</script><script type="module" src="film.js"></script>
+<script>const FARBEN="""
+    + json.dumps(farben)
+    + """</script><script type="module" src="film.js"></script>
 </body></html>
-''')
+"""
+)
