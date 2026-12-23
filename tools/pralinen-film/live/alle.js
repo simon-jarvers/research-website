@@ -10,6 +10,7 @@ const $ = i => document.getElementById(i),
     return x * x * (3 - 2 * x);
   },
   V = (x, y, z) => new T.Vector3(x, y, z);
+self.laden.stand(0.15); // the program has arrived
 const Z = new URLSearchParams(location.search),
   JE = 40,
   LETZT = 426,
@@ -18,21 +19,35 @@ const Z = new URLSearchParams(location.search),
   F = 8.9,
   N = 7,
   start = i => T0 + i;
-const hole = async (u, art) => {
+// the page shows how far the start is and lets people choose the photos instead (self.laden, see index.html)
+const { signal } = self.laden.abbruch,
+  weiter = x => self.laden.stand(x);
+const hole = async (u, art, stand) => {
   for (let v = 0; ; v++)
     try {
-      const r = await fetch(new URL(u, import.meta.url));
+      const r = await fetch(new URL(u, import.meta.url), { signal });
       if (!r.ok) throw Error(u + ' ' + r.status);
-      return await r[art]();
+      if (!stand || !r.body) return await r[art]();
+      const teile = [],
+        leser = r.body.getReader();
+      for (let n = 0; ;) {
+        const { done, value } = await leser.read();
+        if (done) return await new Blob(teile)[art]();
+        teile.push(value);
+        stand((n += value.length));
+      }
     } catch (e) {
-      if (v > 3) throw e;
+      if (v > 3 || signal.aborted) throw e;
       await new Promise(f => setTimeout(f, 500 * 2 ** v));
     }
 };
 // phones and tablets get pictures a quarter the size, fewer shadow samples and a calmer resolution: far less memory and heat, hardly visible on a small screen
 const KL = Z.has('klein') || (!Z.has('gross') && matchMedia('(hover: none) and (pointer: coarse)').matches),
   ORDNER = KL ? 'k/' : 'm/';
-const [S, basis] = await Promise.all([hole(KL ? 'szene_k.json' : 'szene.json', 'json'), hole(ORDNER + 'basis.bin', 'arrayBuffer')]),
+const [S, basis] = await Promise.all([
+    hole(KL ? 'szene_k.json' : 'szene.json', 'json'),
+    hole(ORDNER + 'basis.bin', 'arrayBuffer', n => weiter(0.15 + (0.65 * n) / (KL ? 3.41e6 : 4.02e6))),
+  ]),
   lut = new Uint8Array(basis, S.netze.lut, 33 ** 3 * 4);
 
 const ren = new T.WebGLRenderer({ canvas: $('bild'), antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -1353,7 +1368,13 @@ schilder();
 lage();
 t = ziel = clamp(scrollY / strecke()) * ENDE;
 await baue();
-for (const p of P) if (p.n) await grundform(p);
+weiter(0.88);
+for (const p of P)
+  if (p.n) {
+    await grundform(p);
+    weiter(0.88 + (0.12 * (P.indexOf(p) + 1)) / P.length);
+  }
+signal.throwIfAborted();
 document.body.classList.add('da');
 neu = true;
 wecke();
