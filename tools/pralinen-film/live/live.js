@@ -30,16 +30,22 @@ vec3 bildlook(vec3 c){ vec3 x = (log2(max(c, vec3(1e-6))) + 11.) / 18.; return t
 `;
 const rechteck = T.ShaderChunk.lights_fragment_begin.replace(/RE_Direct_RectArea\( rectAreaLight,/, 'rectAreaLight.color *= UNROLLED_LOOP_INDEX == 0 ? licht0 : licht1;\n\t\tRE_Direct_RectArea( rectAreaLight,');
 if (!rechteck.includes('licht0')) throw Error('light code changed');
-function stoff(o, glanz) { // glanz: smooth parts (chocolate) carry the glossy coat, rough crumbs do not
+const riss = { bruch: { value: null }, rw: { value: S.bruch.w }, spalt: { value: 0 }, weg: { value: 0 }, lo: { value: V(...S.netze.ganz.lo) }, gw: { value: S.netze.ganz.w } };
+{ const n = S.bruch.n, a = new Int16Array(buf, S.bruch.p, n * n), h = new Uint16Array(n * n); for (let i = 0; i < h.length; i++) h[i] = T.DataUtils.toHalfFloat(a[i] / 1e5); const t = new T.DataTexture(h, n, n, T.RedFormat, T.HalfFloatType); t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; riss.bruch.value = t; }
+// The smooth skin of the whole praline lies over both halves, cut along the line of the break. "spalt" lets the crack run from top to bottom, "weg" then draws the skin back.
+const RISS = `uniform sampler2D bruch; uniform float rw, spalt, weg, seite; varying vec3 vOrt;
+void haut(){ float y = vOrt.y - texture2D(bruch, vec2(vOrt.x, vOrt.z) / rw * .5 + .5).r, lauf = spalt * 2.9 - (1.12 - vOrt.z) - .25 * vOrt.x, e = .016 * smoothstep(0., .7, lauf) + weg * 2.; if (y * seite < (e > 0. ? e : -.004)) discard; }`;
+function stoff(o, glanz, seite = 0) { // glanz: smooth parts (chocolate) carry the glossy coat, rough crumbs do not
   const m = new T.MeshPhysicalMaterial({ roughness: 1, metalness: 0, clearcoat: .2, clearcoatRoughness: .27, ...o });
-  m.onBeforeCompile = s => { Object.assign(s.uniforms, U);
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, U, seite ? { ...riss, seite: { value: seite } } : {});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWelt; varying vec3 vWN;').replace('#include <project_vertex>', '#include <project_vertex>\nvWelt = (modelMatrix * vec4(transformed, 1.)).xyz; vWN = mat3(modelMatrix) * objectNormal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + TEXT)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>\n{ float g = ${glanz ? '1. - smoothstep(.44, .52, roughnessFactor)' : '.4'}; material.clearcoat *= g; float k = mix(${glanz ? 'mix(1.05, .4, smoothstep(.6, .75, roughnessFactor))' : '.8'}, .92, g) * .8; material.specularColorBlended *= k; material.specularF90 *= k; }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n#ifdef USE_NORMALMAP_OBJECTSPACE\n${glanz ? '{ float g = smoothstep(.44, .5, roughnessFactor) * (1. - smoothstep(.6, .7, roughnessFactor)); normal = normalize(mix(normalize(vNormal), normal, 1. + .45 * g)); }' : ''}\n#endif`)
       .replace('#include <lights_fragment_begin>', 'float licht0 = lichtweg(sm0, sM[0], sG[0]);\n#if NUM_RECT_AREA_LIGHTS > 1\nfloat licht1 = lichtweg(sm1, sM[1], sG[1]);\n#else\nfloat licht1 = 1.;\n#endif\n' + rechteck)
-      .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = bildlook(gl_FragColor.rgb);').replace('#include <colorspace_fragment>', ''); };
-  m.customProgramCacheKey = () => 'p' + glanz; return m;
+      .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = bildlook(gl_FragColor.rgb);').replace('#include <colorspace_fragment>', '');
+    if (seite) { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOrt; uniform vec3 lo; uniform float gw;').replace('vWelt =', 'vOrt = lo + position * gw; gl_Position.z -= .00007 * gl_Position.w; vWelt ='); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + RISS).replace('void main() {', 'void main() {\nhaut();'); } };
+  m.customProgramCacheKey = () => 'p' + glanz + !!seite; return m;
 }
 
 /* ---------- models ---------- */
@@ -50,28 +56,44 @@ function netz(n, teil) { const e = S.netze[n], g = new T.BufferGeometry(), roh =
   g.setIndex(new T.BufferAttribute(e.k === 2 ? new Uint16Array(buf, e.f, e.i) : new Uint32Array(buf, e.f, e.i), 1)); if (teil) g.setDrawRange(...teil); return g; }
 // The numbers are packed as 0..1; this node unpacks them and turns Blender's z-up into y-up.
 function koerper(n, m, teil) { const e = S.netze[n], o = new T.Mesh(netz(n, teil), m), h = new T.Group(); o.frustumCulled = false; o.position.set(...e.lo); o.scale.setScalar(e.w); h.add(o); return h; }
-const texturiert = (n, glanz) => koerper(n, stoff({ map: bildchen(`m/${n}_f.webp`, true), normalMap: bildchen(`m/${n}_n.avif`), normalMapType: T.ObjectSpaceNormalMap, ...(r => ({ roughnessMap: r, aoMap: r }))(bildchen(`m/${n}_r.webp`)) }, glanz));
+const texturiert = (n, glanz, ...seiten) => { const o = { map: bildchen(`m/${n}_f.webp`, true), normalMap: bildchen(`m/${n}_n.avif`), normalMapType: T.ObjectSpaceNormalMap, ...(r => ({ roughnessMap: r, aoMap: r }))(bildchen(`m/${n}_r.webp`)) }; return seiten.length ? seiten.map(x => koerper(n, stoff(o, glanz, x))) : koerper(n, stoff(o, glanz)); };
 const zUp = o => { o.rotation.x = -Math.PI / 2; return o; }, gruppe = (...o) => { const g = new T.Group(); g.add(...o); return g; };
-const ganz = zUp(texturiert('ganz', true)), hh = zUp(texturiert('h', true)), vv = zUp(texturiert('v', true)), H = gruppe(hh), HV = gruppe(vv), wurzel = gruppe(ganz, H, HV);
-const schoko = stoff({ color: new T.Color(.028, .010, .0052), roughness: .38 }, true), splitter = S.netze.splitter.teil.map(t => { const g = gruppe(zUp(koerper('splitter', schoko, t))); wurzel.add(g); return g; });
+const haeute = texturiert('ganz', true, 1, -1).map(zUp); haeute.forEach(o => o.children[0].layers.set(1)); kam.layers.enable(1); // the skin throws no shadow of its own
+const H = gruppe(zUp(texturiert('h', true)), haeute[0]), HV = gruppe(zUp(texturiert('v', true)), haeute[1]), wurzel = gruppe(H, HV);
+const schoko = stoff({ color: new T.Color(.028, .010, .0052), roughness: .38 }, true), zufall = s => () => ((s = s * 16807 % 2147483647) - 1) / 2147483646, NS = 12, splitter = [...Array(NS)].map((_, i) => gruppe(koerper('splitter', schoko, S.netze.splitter.teil[i % 6]))), streu = gruppe(...splitter); szene.add(streu);
 const zutaten = ['zimt1', 'zimt2', 'zeste1', 'zeste2', 'vanille1', 'vanille2'].map(n => { const g = texturiert(n, false); g.rotation.order = 'ZYX'; return g; }), feld = zUp(gruppe(...zutaten)); szene.add(wurzel, feld);
 
 /* ---------- movement: between two recorded moments a smooth curve, so there are no steps ---------- */
 const cr = (L, x, aus) => { const k = clamp(Math.floor(x), 0, L.length - 2), u = x - k, b = L[k], c = L[k + 1], a = L[k - 1] ?? b, d = L[k + 2] ?? c; for (let j = 0; j < b.length; j++) aus[j] = .5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u); return aus; };
-for (const a of ['quer', 'hoch']) { const s = S[a], glatt = L => { for (let i = 1; i < L.length; i++) if (L[i][3] * L[i - 1][3] + L[i][4] * L[i - 1][4] + L[i][5] * L[i - 1][5] + L[i][6] * L[i - 1][6] < 0) for (let j = 3; j < 7; j++) L[i][j] *= -1; }; [s.kam, s.root, s.h, s.v].forEach(glatt); for (let k = 0; k < 6; k++) { const L = s.s.map(x => x[k]); glatt(L); } s.auf = s.auf.map(x => [x]); s.nach = s.nach.map(x => [x]); s.s = [...Array(6)].map((_, k) => s.s.map(x => x[k])); }
-const A8 = Array(8).fill(0), A1 = [0], setze = (o, a, k = a[7]) => { o.position.set(a[0], a[1], a[2]); o.quaternion.set(a[3], a[4], a[5], a[6]).normalize(); o.scale.setScalar(Math.max(1e-4, k)); };
-let art = '', VW, VH, W, HH, Q, D, t = AB, ziel = AB, lampen = 2, film = false, maus = [0, 0], blick = [0, 0], guete = 1; const v1 = V(0, 0, 0), v2 = V(0, 0, 0), q1 = new T.Quaternion(), e1 = new T.Euler();
+// mixed around the praline: [place taken over from, turn, size, shift right, shift up], in the order of the ingredient list
+const PLATZ = [[2, [.25, -.80, .2], .76, .04, .56], [5, [.1, -1.32, .3], .95, .2, 0], [4, [.5, .5, 0], .95, .1, 0], [1, [1.2, -.7, .5], 1, -.1, 0], [0, [0, -.55, .2], .9, -.22, .1], [3, [.4, .45, -.1], .9, .34, 0]];
+for (const a of ['quer', 'hoch']) { const alt = S[a].zu; S[a].zu = alt.map((x, j) => { const [p, r, k, dx, dz] = PLATZ[j], [px, py, pz] = alt[p][0]; return [[px + dx * (a === 'hoch' ? 1.6 : 1), py, pz + dz], x[1] * k, r]; }); }
+for (const a of ['quer', 'hoch']) { const s = S[a], glatt = L => { for (let i = 1; i < L.length; i++) if (L[i][3] * L[i - 1][3] + L[i][4] * L[i - 1][4] + L[i][5] * L[i - 1][5] + L[i][6] * L[i - 1][6] < 0) for (let j = 3; j < 7; j++) L[i][j] *= -1; }; [s.kam, s.root].forEach(glatt); }
+const A8 = Array(8).fill(0), setze = (o, a, k = a[7]) => { o.position.set(a[0], a[1], a[2]); o.quaternion.set(a[3], a[4], a[5], a[6]).normalize(); o.scale.setScalar(Math.max(1e-4, k)); };
+let art = '', VW, VH, W, HH, Q, D, t = AB, ziel = AB, lampen = 2, film = false, maus = [0, 0], blick = [0, 0], zug = [0, 0], tempo = [0, 0], zieht = null, heim = false, guete = 1; const v1 = V(0, 0, 0), v2 = V(0, 0, 0), q1 = new T.Quaternion(), e1 = new T.Euler();
+const POSE = { l: [1.16, .05, .06, .16, .25], r: [.66, .42, -.22, -.26, -.35], g: .20 }, TI = 1.9, weich = x => x * x * x * (x * (6 * x - 15) + 10), gerade = (a, b, x) => clamp((x - a) / (b - a)), AX = V(1, 0, 0), AY = V(0, 1, 0), AZ = V(0, 0, 1), q2 = new T.Quaternion(), qf = new T.Quaternion(), qr = new T.Quaternion(), QZ = new T.Quaternion().setFromAxisAngle(AX, -Math.PI / 2);
+function haelften(o) { const dr = weich(o), dreh = .10 * dr + .90 * weich(gerade(.03, 1, o)), gap = .05 * st(0, .5, o) + POSE.g * dr, eng = art === 'quer' ? 1 : .84;
+  for (const [g, sg, [a0, k, n, h, v]] of [[H, -1, POSE.l], [HV, 1, POSE.r]]) { const a = a0 * dreh, aus = Math.sin(a) * .97 + gap / 2 + (.06 + .5 * Math.max(0, .85 - a0)) * dr;
+    g.position.set(.97 * (1 - Math.cos(a)) * .8 - v * dr, h * dr * (art === 'quer' ? 1 : 1.3), sg * aus * lerp(1, eng, dr)); g.quaternion.setFromAxisAngle(AX, sg * k * dr).multiply(q2.setFromAxisAngle(AZ, n * dr)).multiply(q2.setFromAxisAngle(AY, sg * a)); } }
+// splinters: evenly around the praline, each as far as possible from the others, the ingredients and the words
+function verteile() { const r = zufall(41), quer = art === 'quer', s = S[art], d = quer ? 12.5 : 18, belegt = s.zu.map(([z]) => { const q = d / (d + z[1]); return [z[0] * q, z[2] * q, .75]; }), L = [];
+  for (let i = 0; i < NS; i++) { const u = .70 + .32 * ((i * .618) % 1); let b = null, bw = -9; for (let k = 0; k < 260; k++) { const x = (r() * 2 - 1) * (quer ? 3.15 : 2.1) * u, y = (r() * 2 - 1) * (quer ? 2.8 : 2.7) * u; if ((x / (quer ? 2.0 : 1.8)) ** 2 + (y / (quer ? 1.12 : 1.35)) ** 2 < 1 || quer && x > 2.75 && Math.abs(y) < 1.5) continue;
+      const w = Math.min(...belegt.map(([a, c, e]) => Math.hypot(a - x, c - y) - e), 9); if (w > bw) { bw = w; b = [x, y]; } } belegt.push([...b, .0]); const z = i % 4 === 1 ? 1 + r() * 1.6 : -r() * 2.6, q = 1 - z / d; L.push({ z: V(b[0] * q, b[1] * q, z), k: [.20, .085, .13, .06][i % 4] * (.85 + r() * .4), dreh: [r() * 6, r() * 6, r() * 6], v: [(r() - .5) * 3, (r() - .5) * 3, (r() - .5) * 2], spaet: r() * .10 }); }
+  return L; }
+let teile = {};
 function stelle() {
   const s = S[art], x = clamp(t * S.je - S.ab, 0, s.kam.length - 1.001); setze(kam, cr(s.kam, x, A8), 1);
   // the point looked at lies in the plane of the pralines; the lamps travel with it
   v1.set(0, 0, -1).applyQuaternion(kam.quaternion); const weit = kam.position.z / -v1.z; v2.copy(kam.position).addScaledVector(v1, weit); const kk = Math.max(1, weit / 10.8); rig.position.copy(v2); rig.scale.setScalar(kk);
   LAMPEN[0].width = LAMPEN[0].height = 11 * kk; LAMPEN[1].width = 2.6 * kk; LAMPEN[1].height = 3.4 * kk;
   setze(wurzel, cr(s.root, x, A8));
-  // looking around a little with the pointer
-  if (blick[0] || blick[1]) { v1.copy(wurzel.position); kam.position.sub(v1).applyQuaternion(q1.setFromEuler(e1.set(blick[1] * .07, blick[0] * .12, 0, 'YXZ'))).add(v1); kam.quaternion.premultiply(q1); }
-  setze(H, cr(s.h, x, A8)); setze(HV, cr(s.v, x, A8)); const auf = cr(s.auf, x, A1)[0], nach = Math.max(0, cr(s.nach, x, A1)[0]), zu = auf <= .004;
-  ganz.visible = zu; for (const [o, n] of [[hh, 'h'], [vv, 'v']]) o.children[0].geometry.setDrawRange(0, zu ? S.netze[n].kr : Infinity); splitter.forEach((o, k) => { o.visible = auf > .02; if (o.visible) { const a = cr(s.s[k], x, A8); setze(o, a, a[7] * .115); } });
-  feld.position.set(...s.ort); zutaten.forEach((o, j) => { const [z, k, r] = s.zu[j], x2 = clamp((auf - .08 - j * .022) / .72), g = 1 - (1 - x2) ** 2.4, w = nach * (j % 2 ? 1 : -1); o.visible = x2 > .001; o.position.set(...z).multiplyScalar(g * (1 + .05 * nach)); o.scale.setScalar(Math.max(1e-4, k * st(0, .4, x2))); o.rotation.set(r[0] + 1.5 * (1 - g) + .35 * w, r[1] - .6 * (1 - g) - .08 * w, r[2] + 1.2 * (1 - g) + .28 * w); });
+  // turning: dragging moves everything, the pointer alone turns the praline more than its surroundings
+  const O = v2.set(...s.ort); qr.setFromEuler(e1.set(blick[1] * .20 + zug[1], blick[0] * .42 + zug[0], 0, 'XYZ')); qf.setFromEuler(e1.set(blick[1] * .10 + zug[1], blick[0] * .13 + zug[0], 0, 'XYZ'));
+  wurzel.position.sub(O).applyQuaternion(qr).add(O); wurzel.quaternion.premultiply(qr);
+  const z = t - TI, o = Math.min(gerade(.17, .58, z), 1 - gerade(.65, .97, z)), nach = Math.max(0, z - .3); riss.spalt.value = Math.min(st(.08, .25, z), 1 - st(.93, 1.06, z)); riss.weg.value = st(.02, .5, o); haeute.forEach(h => h.visible = o < .5); haelften(o);
+  const flug = x => 1 - (1 - x * x * (3 - 2 * x)) ** 1.8, L = teile[art] ??= verteile(); streu.position.copy(O); streu.quaternion.copy(qf);
+  splitter.forEach((g, i) => { const p = L[i], x2 = clamp((o - .03 - p.spaet) / .80), f = flug(x2); g.visible = x2 > 0; g.position.set(p.z.x * .12, p.z.y * .25, .75).lerp(p.z, f * (1 + .04 * nach)); g.scale.setScalar(Math.max(1e-4, p.k * st(0, .25, x2))); g.rotation.set(...p.dreh.map((a, j) => a + p.v[j] * (f * 1.6 + nach) + (j < 2 ? blick[1 - j] * .5 : 0))); });
+  feld.position.copy(O); feld.quaternion.copy(qf).multiply(QZ); zutaten.forEach((g, j) => { const [p, k, r] = s.zu[j], x2 = clamp((o - .07 - j * .022) / .76), f = flug(x2), w = nach * (j % 2 ? 1 : -1); g.visible = x2 > .001; g.position.set(p[0] * .3, 1.5, p[2] * .3).lerp(v1.set(...p).multiplyScalar(1 + .05 * nach), f); g.scale.setScalar(Math.max(1e-4, k * st(0, .4, x2))); g.rotation.set(r[0] + 1.5 * (1 - f) + .35 * w + blick[1] * .25, r[1] - .6 * (1 - f) - .08 * w, r[2] + 1.2 * (1 - f) + .28 * w + blick[0] * .3); });
 }
 function zeichneSchatten() { szene.overrideMaterial = tiefe; schatten.forEach((s, i) => { if (i >= lampen) return; const p = LAMPEN[i].position; s.k.position.copy(p).normalize().multiplyScalar(20).add(rig.position); s.k.lookAt(rig.position); s.k.updateMatrixWorld(); ren.setRenderTarget(s.z); ren.clear(); ren.render(szene, s.k); s.m.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(s.k.projectionMatrix).multiply(s.k.matrixWorldInverse); }); ren.setRenderTarget(null); szene.overrideMaterial = null; }
 
@@ -100,15 +122,24 @@ let laeuft = false, uhr = 0, neu = false, spielt = 0; const zeiten = [];
 function wecke() { if (!laeuft) { laeuft = true; uhr = 0; requestAnimationFrame(takt); } }
 function takt(ms) { const roh = uhr ? ms - uhr : 0, dt = Math.min(.05, roh / 1000 || 1 / 60); uhr = ms;
   if (spielt) { t += dt * .3 * spielt; if (t > BIS) { t = BIS; spielt = -1; } if (t < AB) { t = AB; spielt = 1; } ziel = t; geh(t); } else { const d = ziel - t; t = Math.abs(d) < .0004 || ruhig.matches ? ziel : t + d * (1 - Math.exp(-dt * 9)); }
-  let b = 0; for (let i = 0; i < 2; i++) { const d = maus[i] - blick[i]; blick[i] = Math.abs(d) < .002 ? maus[i] : blick[i] + d * (1 - Math.exp(-dt * 5)); b ||= blick[i] !== maus[i]; }
+  if (spielt || Math.abs(ziel - t) > .004) heim = true; let b = 0; if (!zieht) { // after letting go it runs on a little and stays; scrolling on brings it back to the front
+    for (let i = 0; i < 2; i++) { zug[i] += tempo[i] * dt; tempo[i] *= Math.exp(-dt * 3.2); if (Math.abs(tempo[i]) < .01) tempo[i] = 0; }
+    if (heim) { zug[0] = ((zug[0] + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; zug = zug.map(x => Math.abs(x) < .0005 ? 0 : x * Math.exp(-dt * 3.5)); tempo = [0, 0]; if (!zug[0] && !zug[1]) heim = false; }
+    zug[1] = clamp(zug[1], -1.2, 1.2); b = !!(tempo[0] || tempo[1] || heim); }
+  for (let i = 0; i < 2; i++) { const d = maus[i] - blick[i]; blick[i] = Math.abs(d) < .002 ? maus[i] : blick[i] + d * (1 - Math.exp(-dt * 5)); b ||= blick[i] !== maus[i]; }
   if (roh > 0) { zeiten.push(roh); if (zeiten.length > 45) { const m = [...zeiten].sort((a, b) => a - b)[22]; $('rate').textContent = Math.round(1000 / m) + ' fps'; zeiten.length = 0; if (!film && m > 24 && guete > .5 && !Z.has('fest')) { guete *= .8; baue(); } } }
   neu = false; zeichne(); if (spielt || t !== ziel || b || neu) requestAnimationFrame(takt); else { laeuft = false; zeiten.length = 0; } }
 addEventListener('scroll', () => { if (!spielt) { ziel = lerp(AB, BIS, clamp(scrollY / strecke())); wecke(); } }, { passive: true }); addEventListener('resize', baue);
 const stopp = () => { if (spielt) { spielt = 0; ziel = t; $('spiel').textContent = 'Play'; } }; addEventListener('wheel', stopp, { passive: true }); addEventListener('touchstart', e => { if (!e.target.closest('#leiste')) stopp(); }, { passive: true });
-addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !ruhig.matches) { maus = [clamp(e.clientX / VW * 2 - 1, -1, 1), clamp(e.clientY / VH * 2 - 1, -1, 1)]; wecke(); } }); document.documentElement.addEventListener('pointerleave', () => { maus = [0, 0]; wecke(); });
+const buehne = $('buehne'); let letzte = 0;
+buehne.addEventListener('pointerdown', e => { if (film || e.button) return; zieht = [e.clientX, e.clientY]; tempo = [0, 0]; heim = false; letzte = e.timeStamp; buehne.setPointerCapture(e.pointerId); buehne.classList.add('zieht'); });
+buehne.addEventListener('pointermove', e => { if (!zieht) return; const k = 5.2 / Math.min(VW, VH * 1.4), dx = (e.clientX - zieht[0]) * k, dy = e.pointerType === 'mouse' ? (e.clientY - zieht[1]) * k : 0, d = Math.max(.004, (e.timeStamp - letzte) / 1000); zieht = [e.clientX, e.clientY]; letzte = e.timeStamp; zug[0] += dx; zug[1] = clamp(zug[1] + dy, -1.2, 1.2); tempo = [lerp(tempo[0], dx / d, .4), lerp(tempo[1], dy / d, .4)].map(x => clamp(x, -9, 9)); neu = true; wecke(); });
+for (const n of ['pointerup', 'pointercancel']) buehne.addEventListener(n, e => { if (!zieht) return; zieht = null; if (ruhig.matches || e.timeStamp - letzte > 90) tempo = [0, 0]; buehne.classList.remove('zieht'); neu = true; wecke(); });
+addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d && !film) { heim = false; tempo[0] = d * 1.6; wecke(); } });
+addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !zieht && !ruhig.matches) { maus = [clamp(e.clientX / VW * 2 - 1, -1, 1), clamp(e.clientY / VH * 2 - 1, -1, 1)]; wecke(); } }); document.documentElement.addEventListener('pointerleave', () => { maus = [0, 0]; wecke(); });
 $('spiel').onclick = () => { if (spielt) stopp(); else { spielt = t > BIS - .02 ? -1 : 1; $('spiel').textContent = 'Pause'; wecke(); } };
 const druck = () => { for (const [i, a] of [['a3d', !film], ['afilm', film], ['l2', lampen === 2], ['l1', lampen === 1]]) $(i).setAttribute('aria-pressed', a); $('l1').disabled = $('l2').disabled = film; };
 const zeige = f => { film = f; if (f) ladeFilm(); $('bild').hidden = f; alt.hidden = !f; zeiten.length = 0; druck(); neu = true; wecke(); }, licht = n => { lampen = n; LAMPEN[1].visible = n > 1; LAMPEN[0].intensity = LAMPEN[0].staerke * (n > 1 ? 1 : 1.7); zeiten.length = 0; druck(); neu = true; wecke(); };
 $('a3d').onclick = () => zeige(false); $('afilm').onclick = () => zeige(true); $('l1').onclick = () => licht(1); $('l2').onclick = () => licht(2);
 baue(); druck(); await Promise.all(warte); document.body.classList.add('da'); ziel = lerp(AB, BIS, clamp(scrollY / strecke())); neu = true; wecke();
-window.probe = { geh: x => { t = ziel = x; zeichne(); }, zeige, licht, ren, blick: (a, b) => { maus = [a, b]; blick = [a, b]; zeichne(); }, stand: () => ({ t, ...ren.info.render, prog: ren.info.programs.length }) };
+window.probe = { geh: x => { t = ziel = x; zeichne(); }, zeige, licht, ren, blick: (a, b) => { maus = [a, b]; blick = [a, b]; zeichne(); }, zug: (a, b) => { zug = [a, b]; tempo = [0, 0]; zeichne(); }, wo: () => [...zug], stand: () => ({ t, ...ren.info.render, prog: ren.info.programs.length }) };

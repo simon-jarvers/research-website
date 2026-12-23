@@ -18,8 +18,11 @@ for n in NAMEN:
     if n=='splitter' or not os.path.exists(D+n+'_ao.png'): continue
     Image.open(D+n+'_farbe.png').convert('RGB').save(f'{Z}m/{n}_f.webp',quality=86,method=6); Image.open(D+n+'_normal.png').convert('RGB').save(f'{Z}m/{n}_n.avif',quality=78,subsampling='4:4:4',speed=5)
     r=Image.open(D+n+'_rau.png').convert('L'); a=Image.open(D+n+'_ao.png').convert('L').resize(r.size,Image.BICUBIC); Image.merge('RGB',(a,r,r)).save(f'{Z}m/{n}_r.webp',quality=82,method=6)
+# the line along which the shell breaks (same formula as F in lib.bruch): height field over x and z, so the crack can grow on the whole praline
+import sys; sys.path.insert(0,'film'); from lib import vn,fbm
+RN=192; RW=1.4; gx,gz=np.meshgrid(np.linspace(-RW,RW,RN),np.linspace(-RW,RW,RN)); Q=np.stack([gx,gz,gx*0],-1); sd=4; B=.045*vn(Q*1.4+sd)+.040*fbm(Q*2.6,4,sd+1,.55)+.010*fbm(Q*13,2,sd+2); bruch=dict(n=RN,w=RW,p=an(np.round(B*1e5).astype(np.int16)))
 open(Z+'m/netze.bin','wb').write(buf); shutil.copy(D+'lut.bin',Z+'m/lut.bin')
-A,E=66,124; info=json.load(open('film/bau.json'))['P'][0]; tiefe=[-3.5,2.6,-1.6,1.4,-5.5,3.4]; S={'netze':idx,'ab':A,'je':40}
+A,E=66,124; info=json.load(open('film/bau.json'))['P'][0]; tiefe=[-3.5,2.6,-1.6,1.4,-5.5,3.4]; S={'bruch':bruch,'netze':idx,'ab':A,'je':40}
 for art,pf in(('quer','film/pose40.json'),('hoch','film/pose40h.json')):
     J=json.load(open(pf)); r=J['ruhe'][0]; H=art=='hoch'; T=[]
     for j,(o,x,z,y,k,ro) in enumerate(info['zu']):  # same placing rule as film_blocking.py
@@ -31,6 +34,6 @@ for art,pf in(('quer','film/pose40.json'),('hoch','film/pose40h.json')):
             if zz>0: Y*=1.12; X*=1.03
         q=1-zz/r['d']; T.append([[round(c*r['spread'],4) for c in(X*q,-zz,Y*q)],round(k*(.90+.10*q),4),ro])
     f=J['f'][A:E+1]; sp=json.load(open(f'final/{art}_spur.json')); w=sp['worte'][1]
-    S[art]=dict(ort=r['ort'],zu=T,kam=[x['kam'] for x in f],root=[x['p'][0]['root'] for x in f],h=[x['p'][0]['h'] for x in f],v=[x['p'][0]['v'] for x in f],s=[x['p'][0]['s'] for x in f],auf=[x['p'][0]['auf'] for x in f],nach=[x['p'][0]['nach'] for x in f],wort=w,breite=sp['breite'][1],persp=sp['persp'],mitte={k:x for k,x in sp['mitte'].items() if A<=int(k)<=A+16})
+    S[art]=dict(ort=r['ort'],zu=T,kam=[x['kam'] for x in f],root=[x['p'][0]['root'] for x in f],wort=w,breite=sp['breite'][1],persp=sp['persp'],mitte={k:x for k,x in sp['mitte'].items() if A<=int(k)<=A+16})
     json.dump([base64.b64encode(open(f'film/{art}_w/{i:03d}.webp','rb').read()).decode() for i in range(A,E+1)],open(f'{Z}film_{art}.json','w'))
 json.dump(S,open(Z+'szene.json','w'),separators=(',',':')); print({n:(e['n'],e['i']//3) for n,e in idx.items()}); [print(os.path.getsize(p)>>10,'KB',p) for p in sorted(glob.glob(Z+'m/*')+[Z+'szene.json'])]
