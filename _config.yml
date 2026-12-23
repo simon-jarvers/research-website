@@ -3,4 +3,7 @@ exclude:
   - CLAUDE.md
   - DESIGN.md
   - PRODUCT.md
-  - "**/*.json"
+  - tools
+  # only the notes next to the pictures: pralinen/3d needs its JSON files
+  - "assets/img/*.json"
+  - "pralinen/img/*.json"
