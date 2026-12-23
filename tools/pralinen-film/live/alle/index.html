@@ -1,47 +1,460 @@
-<!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><title>Pralinen: Live 3D</title>
-<meta name="description" content="Vegane handgemachte Pralinen, Weihnachten 2026: Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und Marzipan.">
-<meta name="claude:search" content="The whole praline scroll film in live 3D: gift bag opens, seven vegan Christmas pralines crack open one after the other, all drop back into the bag. Real-time WebGL, can be turned by dragging, German and English.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#a9cdf0">
-<link rel="preload" href="hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-@font-face{font-family:"Hanken Grotesk";src:url(hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
-:root{--ink:#24110a;color-scheme:light}*{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:#86b4e5;font:500 15px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
-#film{position:relative;height:2660vh}#buehne{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none}#buehne.zieht{cursor:grabbing}@media(hover:none){#buehne{cursor:auto}}#mass{position:absolute;height:100vh;height:100svh;width:0;visibility:hidden}
-#grund{position:absolute;inset:0;background:radial-gradient(circle farthest-corner,#d3e6fa,#86b4e5)}#bild{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}.da #bild{opacity:1}#warte{position:absolute;inset:0;margin:0;display:grid;place-items:center;font-weight:650}.da #warte{display:none}
-#worte{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
-.wort{position:absolute;left:50%;top:50%;transform-origin:0 0;visibility:hidden}.wort>div{display:grid;gap:16px;transform:translateY(-50%)}
-.hoch .wort:first-child>div,.hoch .wort:last-child>div{translate:0 16px}
-html[lang=de] .wort [lang=en],html[lang=en] .wort [lang=de]{display:none}
-.wort h1,.wort h2,.wort p{margin:0}.wort h1,.wort h2{font-size:62px;font-weight:750;letter-spacing:-.035em;line-height:.96;text-wrap:balance}.wort p{font-size:20px;line-height:1.4;text-wrap:pretty}.wort h1{white-space:pre-line}.wort h1~p{line-height:1.05}.wort .klein{font-size:17px}
-#leiste{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;transition:opacity .25s}
-button{font:inherit;font-weight:650;color:var(--ink);background:#ffffffd9;border:0;border-radius:999px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer}button:hover{background:#fff}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-@media(max-aspect-ratio:9/10){#leiste{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}}
-#punkte{position:fixed;right:clamp(4px,1.4vw,24px);top:50%;transform:translateY(-50%);display:grid;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}.mitten #punkte{opacity:1;visibility:visible}
-#punkte button{position:relative;width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;background:none}#punkte button::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--c);border:3px solid var(--ink);transition:transform .3s cubic-bezier(.2,.8,.2,1)}#punkte button[aria-current]::before{transform:scale(1.7)}@media(hover:hover){#punkte button:hover{background:none}#punkte button:hover::before{transform:scale(1.7)}}
-#punkte span{position:absolute;right:52px;white-space:nowrap;font-size:15px;font-weight:700;line-height:1;padding:8px 12px;border-radius:999px;background:#ffffffd9;opacity:0;transition:opacity .2s;pointer-events:none}#punkte .name span,#punkte button:focus-visible span{opacity:1}html[lang=de] #punkte [lang=en],html[lang=en] #punkte [lang=de]{display:none}
-@media(max-aspect-ratio:9/10){#punkte{right:0}#punkte button{width:32px;height:32px}#punkte button::before{width:11px;height:11px;border-width:2px}#punkte span{right:42px}}
-body.still #leiste:not(:focus-within){opacity:0;pointer-events:none}
-#stand{align-self:center;font-weight:650;padding:0 6px}#stand:empty{display:none}
-@media(prefers-reduced-motion:reduce){#leiste,#punkte,#punkte *{transition:none}}
-</style><noscript><style>#film,#buehne{height:auto}.wort{position:static;visibility:visible;padding:24px}.wort>div{transform:none}#worte{position:static}#leiste,canvas{display:none}</style></noscript></head><body>
-<main id="film"><i id="mass"></i><div id="buehne"><div id="grund"></div><canvas id="bild" role="img" aria-label="Pralinen, die sich beim Scrollen öffnen"></canvas><p id="warte">Pralinen werden geladen</p><div id="worte">
-<section class="wort"><div lang="de"><h1>Vegane
-Handgemachte
-Pralinen</h1><p>Weihnachten 2026</p></div><div lang="en"><h1>Vegan
-Handmade
-Pralines</h1><p>Christmas 2026</p></div></section>
-<section class="wort"><div lang="de"><h2>Spekulatius</h2><p>Spekulatiusfüllung mit Orangenabrieb und echter Vanille, ummantelt mit Zartbitterschokolade, dekoriert mit Spekulatiusbröseln.</p></div><div lang="en"><h2>Speculoos</h2><p>Speculoos filling with orange zest and real vanilla, coated in dark chocolate, topped with speculoos crumbs.</p></div></section>
-<section class="wort"><div lang="de"><h2>Mango-<br>Maracuja</h2><p>Mango-Maracuja-Füllung, ummantelt mit Zartbitterschokolade, dekoriert mit goldenen Zuckerkristallen.</p></div><div lang="en"><h2>Mango and passion fruit</h2><p>Mango and passion fruit filling, coated in dark chocolate, topped with golden sugar crystals.</p></div></section>
-<section class="wort"><div lang="de"><h2>Kaffee</h2><p>Kaffeefüllung, ummantelt mit Zartbitterschokolade, bestäubt mit Kakaopulver.</p></div><div lang="en"><h2>Coffee</h2><p>Coffee filling, coated in dark chocolate, dusted with cocoa powder.</p></div></section>
-<section class="wort"><div lang="de"><h2>Himbeere</h2><p>Himbeerfüllung, ummantelt mit Zartbitterschokolade, dekoriert mit gefriergetrockneter Himbeere.</p></div><div lang="en"><h2>Raspberry</h2><p>Raspberry filling, coated in dark chocolate, topped with freeze-dried raspberry.</p></div></section>
-<section class="wort"><div lang="de"><h2>Nougat</h2><p>Haselnussnougat, ummantelt mit Zartbitterschokolade, dekoriert mit Krokant.</p></div><div lang="en"><h2>Nougat</h2><p>Hazelnut nougat, coated in dark chocolate, topped with brittle.</p></div></section>
-<section class="wort"><div lang="de"><h2>Marzipan mit Mandel</h2><p>Mandelmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer gebrannten Mandel.</p><p class=klein>In deiner Tüte ist eine der beiden Marzipansorten.</p></div><div lang="en"><h2>Marzipan with almond</h2><p>Almond marzipan, coated in dark chocolate, topped with a candied almond.</p><p class=klein>Your bag holds one of the two marzipan varieties.</p></div></section>
-<section class="wort"><div lang="de"><h2>Marzipan mit Pistazie</h2><p>Pistazienmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer halben Pistazie.</p><p class=klein>In deiner Tüte ist eine der beiden Marzipansorten.</p></div><div lang="en"><h2>Marzipan with pistachio</h2><p>Pistachio marzipan, coated in dark chocolate, topped with half a pistachio.</p><p class=klein>Your bag holds one of the two marzipan varieties.</p></div></section>
-<section class="wort"><div lang="de"><h2>Frohe Weihnachten</h2><p>Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und eine der beiden Marzipansorten.</p></div><div lang="en"><h2>Merry Christmas</h2><p>Speculoos, mango and passion fruit, coffee, raspberry, nougat and one of the two marzipans.</p></div></section>
-</div></div></main>
-<nav id="punkte" aria-label="Sorten"><button type="button" style="--c:#a85a22"><span lang="de">Spekulatius</span><span lang="en">Speculoos</span></button><button type="button" style="--c:#f09a08"><span lang="de">Mango-Maracuja</span><span lang="en">Mango and passion fruit</span></button><button type="button" style="--c:#6b4024"><span lang="de">Kaffee</span><span lang="en">Coffee</span></button><button type="button" style="--c:#b3122f"><span lang="de">Himbeere</span><span lang="en">Raspberry</span></button><button type="button" style="--c:#9a6238"><span lang="de">Nougat</span><span lang="en">Nougat</span></button><button type="button" style="--c:#edd3a0"><span lang="de">Marzipan mit Mandel</span><span lang="en">Marzipan with almond</span></button><button type="button" style="--c:#94ad3c"><span lang="de">Marzipan mit Pistazie</span><span lang="en">Marzipan with pistachio</span></button></nav>
-<div id="leiste"><span id="stand"></span><button type="button" id="spiel">Abspielen</button><button type="button" id="sprache" lang="en">English</button></div>
-<script>const FARBEN=[["#d3e6fa", "#86b4e5"], ["#fa9d66", "#e8703a"], ["#ffd766", "#fbb91c"], ["#e6c2a2", "#cfa07a"], ["#fb93a6", "#ec5c7a"], ["#fbdcb8", "#efbd87"], ["#fcdcdf", "#f2b0b8"], ["#d5e3a8", "#b5cb78"], ["#d3e6fa", "#86b4e5"]]</script><script type="module" src="alle.min.js"></script>
-</body></html>
+<!doctype html>
+<html lang="de" class="ohne">
+  <head>
+    <meta charset="utf-8" />
+    <title>Vegane handgemachte Pralinen · Weihnachten 2026</title>
+    <meta name="description" content="Vegane handgemachte Pralinen, Weihnachten 2026: Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und Marzipan." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#a9cdf0" />
+    <link rel="preload" href="hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: "Hanken Grotesk";
+        src: url(hanken-grotesk.woff2) format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      :root {
+        --ink: #24110a;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #86b4e5;
+        font:
+          500 15px/1.4 "Hanken Grotesk",
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      #film {
+        position: relative;
+        height: 2660vh;
+      }
+      #buehne {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100lvh;
+        overflow: clip;
+        touch-action: pan-y pinch-zoom;
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #buehne.zieht {
+        cursor: grabbing;
+      }
+      @media (hover: none) {
+        #buehne {
+          cursor: auto;
+        }
+      }
+      #mass {
+        position: absolute;
+        height: 100vh;
+        height: 100svh;
+        width: 0;
+        visibility: hidden;
+      }
+      #grund {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle farthest-corner, #d3e6fa, #86b4e5);
+      }
+      #bild {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      .da #bild {
+        opacity: 1;
+      }
+      #warte {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        font-weight: 650;
+      }
+      .da #warte {
+        display: none;
+      }
+      #worte {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+      }
+      .wort {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform-origin: 0 0;
+        visibility: hidden;
+      }
+      .wort > div {
+        display: grid;
+        gap: 16px;
+        transform: translateY(-50%);
+      }
+      .hoch .wort:first-child > div,
+      .hoch .wort:last-child > div {
+        translate: 0 16px;
+      }
+      html[lang="de"] .wort [lang="en"],
+      html[lang="en"] .wort [lang="de"] {
+        display: none;
+      }
+      .wort h1,
+      .wort h2,
+      .wort p {
+        margin: 0;
+      }
+      .wort h1,
+      .wort h2 {
+        font-size: 62px;
+        font-weight: 750;
+        letter-spacing: -0.035em;
+        line-height: 0.96;
+        text-wrap: balance;
+      }
+      .wort p {
+        font-size: 20px;
+        line-height: 1.4;
+        text-wrap: pretty;
+      }
+      .wort h1 ~ p {
+        line-height: 1.05;
+      }
+      .wort .klein {
+        font-size: 17px;
+      }
+      #leiste {
+        position: fixed;
+        right: max(12px, env(safe-area-inset-right));
+        top: max(12px, env(safe-area-inset-top));
+        display: flex;
+        gap: 6px;
+        transition: opacity 0.25s;
+      }
+      button {
+        font: inherit;
+        font-weight: 650;
+        color: var(--ink);
+        background: #ffffffd9;
+        border: 0;
+        border-radius: 999px;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 16px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #fff;
+      }
+      :focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+      @media (max-aspect-ratio: 9/10) {
+        #leiste {
+          top: auto;
+          bottom: max(12px, env(safe-area-inset-bottom));
+        }
+      }
+      #punkte {
+        position: fixed;
+        right: clamp(4px, 1.4vw, 24px);
+        top: 50%;
+        transform: translateY(-50%);
+        display: grid;
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.3s,
+          visibility 0.3s;
+      }
+      .mitten #punkte {
+        opacity: 1;
+        visibility: visible;
+      }
+      #punkte button {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        min-height: 0;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        background: none;
+      }
+      #punkte button::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--c);
+        border: 3px solid var(--ink);
+        transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      #punkte button[aria-current]::before {
+        transform: scale(1.7);
+      }
+      @media (hover: hover) {
+        #punkte button:hover {
+          background: none;
+        }
+        #punkte button:hover::before {
+          transform: scale(1.7);
+        }
+      }
+      #punkte span {
+        position: absolute;
+        right: 52px;
+        white-space: nowrap;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: #ffffffd9;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+      }
+      #punkte .name span,
+      #punkte button:focus-visible span {
+        opacity: 1;
+      }
+      html[lang="de"] #punkte [lang="en"],
+      html[lang="en"] #punkte [lang="de"] {
+        display: none;
+      }
+      @media (max-aspect-ratio: 9/10) {
+        #punkte {
+          right: 0;
+        }
+        #punkte button {
+          width: 32px;
+          height: 32px;
+        }
+        #punkte button::before {
+          width: 11px;
+          height: 11px;
+          border-width: 2px;
+        }
+        #punkte span {
+          right: 42px;
+        }
+      }
+      body.still #leiste:not(:focus-within) {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .ohne #film,
+      .ohne #buehne {
+        height: auto;
+      }
+      .ohne #buehne {
+        position: static;
+        touch-action: auto;
+        cursor: auto;
+        user-select: auto;
+        -webkit-user-select: auto;
+        padding: clamp(24px, 6vw, 72px);
+      }
+      .ohne #worte {
+        position: static;
+        display: grid;
+        gap: 48px;
+        max-width: 640px;
+        transform: none !important;
+        width: auto !important;
+        height: auto !important;
+      }
+      .ohne .wort {
+        position: static;
+        visibility: visible !important;
+        opacity: 1 !important;
+        transform: none !important;
+        width: auto !important;
+      }
+      .ohne .wort > div {
+        transform: none;
+        translate: none !important;
+      }
+      .ohne .wort h1,
+      .ohne .wort h2 {
+        font-size: clamp(34px, 8vw, 62px);
+      }
+      .ohne #leiste,
+      .ohne #punkte,
+      .ohne canvas,
+      .ohne #warte,
+      .ohne #grund {
+        display: none;
+      }
+      .ohne body {
+        background: #a9cdf0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #leiste,
+        #punkte,
+        #punkte * {
+          transition: none;
+        }
+      }
+    </style>
+    <script>
+      /* "ohne": the words alone, as a normal page. Stays without JavaScript, comes back if the 3D scene cannot start. */
+      {
+        const c = document.documentElement.classList;
+        c.remove("ohne");
+        const aus = () => document.body?.classList.contains("da") || c.add("ohne");
+        addEventListener("error", (e) => (e.target === window || e.target.tagName === "SCRIPT") && aus(), true);
+        addEventListener("unhandledrejection", aus);
+      }
+    </script>
+  </head>
+  <body>
+    <main id="film">
+      <i id="mass"></i>
+      <div id="buehne">
+        <div id="grund"></div>
+        <canvas id="bild" role="img" aria-label="Pralinen, die sich beim Scrollen öffnen"></canvas>
+        <p id="warte">Pralinen werden geladen</p>
+        <div id="worte">
+          <section class="wort">
+            <div lang="de">
+              <h1>Vegane<br />Handgemachte<br />Pralinen</h1>
+              <p>Weihnachten 2026</p>
+            </div>
+            <div lang="en">
+              <h1>Vegan<br />Handmade<br />Pralines</h1>
+              <p>Christmas 2026</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Spekulatius</h2>
+              <p>Spekulatiusfüllung mit Orangenabrieb und echter Vanille, ummantelt mit Zartbitterschokolade, dekoriert mit Spekulatiusbröseln.</p>
+            </div>
+            <div lang="en">
+              <h2>Speculoos</h2>
+              <p>Speculoos filling with orange zest and real vanilla, coated in dark chocolate, topped with speculoos crumbs.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Mango-<br />Maracuja</h2>
+              <p>Mango-Maracuja-Füllung, ummantelt mit Zartbitterschokolade, dekoriert mit goldenen Zuckerkristallen.</p>
+            </div>
+            <div lang="en">
+              <h2>Mango and passion fruit</h2>
+              <p>Mango and passion fruit filling, coated in dark chocolate, topped with golden sugar crystals.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Kaffee</h2>
+              <p>Kaffeefüllung, ummantelt mit Zartbitterschokolade, bestäubt mit Kakaopulver.</p>
+            </div>
+            <div lang="en">
+              <h2>Coffee</h2>
+              <p>Coffee filling, coated in dark chocolate, dusted with cocoa powder.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Himbeere</h2>
+              <p>Himbeerfüllung, ummantelt mit Zartbitterschokolade, dekoriert mit gefriergetrockneter Himbeere.</p>
+            </div>
+            <div lang="en">
+              <h2>Raspberry</h2>
+              <p>Raspberry filling, coated in dark chocolate, topped with freeze-dried raspberry.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Nougat</h2>
+              <p>Haselnussnougat, ummantelt mit Zartbitterschokolade, dekoriert mit Krokant.</p>
+            </div>
+            <div lang="en">
+              <h2>Nougat</h2>
+              <p>Hazelnut nougat, coated in dark chocolate, topped with brittle.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Marzipan mit Mandel</h2>
+              <p>Mandelmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer gebrannten Mandel.</p>
+              <p class="klein">In deiner Tüte ist eine der beiden Marzipansorten.</p>
+            </div>
+            <div lang="en">
+              <h2>Marzipan with almond</h2>
+              <p>Almond marzipan, coated in dark chocolate, topped with a candied almond.</p>
+              <p class="klein">Your bag holds one of the two marzipan varieties.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Marzipan mit Pistazie</h2>
+              <p>Pistazienmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer halben Pistazie.</p>
+              <p class="klein">In deiner Tüte ist eine der beiden Marzipansorten.</p>
+            </div>
+            <div lang="en">
+              <h2>Marzipan with pistachio</h2>
+              <p>Pistachio marzipan, coated in dark chocolate, topped with half a pistachio.</p>
+              <p class="klein">Your bag holds one of the two marzipan varieties.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Frohe Weihnachten</h2>
+              <p>Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und eine der beiden Marzipansorten.</p>
+            </div>
+            <div lang="en">
+              <h2>Merry Christmas</h2>
+              <p>Speculoos, mango and passion fruit, coffee, raspberry, nougat and one of the two marzipans.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <nav id="punkte" aria-label="Sorten">
+      <button type="button" style="--c: #a85a22"><span lang="de">Spekulatius</span><span lang="en">Speculoos</span></button
+      ><button type="button" style="--c: #f09a08"><span lang="de">Mango-Maracuja</span><span lang="en">Mango and passion fruit</span></button
+      ><button type="button" style="--c: #6b4024"><span lang="de">Kaffee</span><span lang="en">Coffee</span></button
+      ><button type="button" style="--c: #b3122f"><span lang="de">Himbeere</span><span lang="en">Raspberry</span></button
+      ><button type="button" style="--c: #9a6238"><span lang="de">Nougat</span><span lang="en">Nougat</span></button
+      ><button type="button" style="--c: #edd3a0"><span lang="de">Marzipan mit Mandel</span><span lang="en">Marzipan with almond</span></button
+      ><button type="button" style="--c: #94ad3c"><span lang="de">Marzipan mit Pistazie</span><span lang="en">Marzipan with pistachio</span></button>
+    </nav>
+    <div id="leiste"><button type="button" id="spiel">Abspielen</button><button type="button" id="sprache" lang="en">English</button></div>
+    <script>
+      const FARBEN = [
+        ["#d3e6fa", "#86b4e5"],
+        ["#fa9d66", "#e8703a"],
+        ["#ffd766", "#fbb91c"],
+        ["#e6c2a2", "#cfa07a"],
+        ["#fb93a6", "#ec5c7a"],
+        ["#fbdcb8", "#efbd87"],
+        ["#fcdcdf", "#f2b0b8"],
+        ["#d5e3a8", "#b5cb78"],
+        ["#d3e6fa", "#86b4e5"],
+      ];
+    </script>
+    <script type="module" src="alle.min.js"></script>
+  </body>
+</html>
