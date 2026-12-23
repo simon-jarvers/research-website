@@ -1213,7 +1213,7 @@ function takt(ms) {
 }
 const de = () => document.documentElement.lang === 'de',
   schilder = () => {
-    $('spiel').textContent = spielt ? (de() ? 'Anhalten' : 'Pause') : de() ? 'Abspielen' : 'Play';
+    $('spiel').textContent = spielt ? (de() ? 'Anhalten' : 'Pause') : de() ? 'Auto-Scroll' : 'Auto-scroll';
     $('sprache').textContent = de() ? 'English' : 'Deutsch';
     $('sprache').lang = de() ? 'en' : 'de';
   };

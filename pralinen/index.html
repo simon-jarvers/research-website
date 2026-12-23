@@ -197,6 +197,12 @@
           bottom: max(12px, env(safe-area-inset-bottom));
         }
       }
+      @media (max-width: 380px) {
+        #leiste :is(a, button) {
+          padding: 0 11px;
+          font-size: 14px;
+        }
+      }
       #punkte {
         position: fixed;
         z-index: 2;
@@ -675,7 +681,7 @@
     </nav>
     <div id="leiste">
       <a href="#alle-sorten"><span lang="de">Alle Sorten</span><span lang="en">All varieties</span></a
-      ><button type="button" id="spiel">Abspielen</button><button type="button" id="sprache" lang="en">English</button>
+      ><button type="button" id="spiel">Auto-Scroll</button><button type="button" id="sprache" lang="en">English</button>
     </div>
     <script>
       const FARBEN = [
