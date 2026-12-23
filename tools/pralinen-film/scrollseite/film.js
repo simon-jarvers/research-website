@@ -66,19 +66,20 @@ function zeichne() {
 
 /* ---------- scrolling and playing ---------- */
 const strecke = () => $('film').offsetHeight - $('buehne').offsetHeight, geh = x => scrollTo(0, clamp(x / ENDE) * strecke());
+const rast = x => Math.min(LETZT, Math.round(x * JE)) / JE; // it always comes to rest on a whole picture, never between two
 let laeuft = false, uhr = 0, spielt = false; const ruhig = matchMedia('(prefers-reduced-motion:reduce)');
 function wecke() { if (!laeuft) { laeuft = true; uhr = 0; requestAnimationFrame(takt); } }
 function takt(ms) { const dt = uhr ? Math.min(.05, (ms - uhr) / 1000) : 1 / 60; uhr = ms; const alt = t;
   if (spielt) { t = ziel = Math.min(ENDE, t + dt * .3); geh(t); if (t >= ENDE) stopp(); } else { const d = ziel - t; t = Math.abs(d) < .0005 || ruhig.matches ? ziel : t + d * (1 - Math.exp(-dt * 9)); }
   if (t !== alt) richtung = t > alt ? 1 : -1; neu = false; zeichne(); if (spielt || t !== ziel || neu) requestAnimationFrame(takt); else laeuft = false; }
 const de = () => document.documentElement.lang === 'de', schilder = () => { $('spiel').textContent = spielt ? (de() ? 'Anhalten' : 'Pause') : de() ? 'Abspielen' : 'Play'; $('sprache').textContent = de() ? 'English' : 'Deutsch'; $('sprache').lang = de() ? 'en' : 'de'; };
-function stopp() { if (spielt) { spielt = false; schilder(); } }
+function stopp() { if (spielt) { spielt = false; ziel = rast(t); schilder(); wecke(); } }
 $('spiel').addEventListener('click', () => { if (spielt) return stopp(); if (t > ENDE - .05) { t = ziel = 0; geh(0); } spielt = true; schilder(); wecke(); });
 $('sprache').addEventListener('click', () => { document.documentElement.lang = de() ? 'en' : 'de'; schilder(); });
-addEventListener('scroll', () => { if (!spielt) { ziel = clamp(scrollY / strecke()) * ENDE; wecke(); } }, { passive: true });
+addEventListener('scroll', () => { if (!spielt) { ziel = rast(clamp(scrollY / strecke()) * ENDE); wecke(); } }, { passive: true });
 addEventListener('wheel', stopp, { passive: true }); addEventListener('touchstart', e => { if (!e.target.closest('#leiste')) stopp(); }, { passive: true }); addEventListener('keydown', e => { if (/^(Arrow|Page|Home|End)/.test(e.key)) stopp(); });
 let breit = 0; addEventListener('resize', baue);
 { let u; const zeig = () => { document.body.classList.remove('still'); clearTimeout(u); u = setTimeout(() => document.body.classList.add('still'), 3500); }; for (const n of ['click', 'keydown', 'touchend']) addEventListener(n, zeig, { passive: true }); addEventListener('pointermove', e => e.pointerType === 'mouse' && zeig()); zeig(); }
 $('leiste').addEventListener('click', e => { if (e.detail) document.activeElement.blur(); });
-schilder(); t = ziel = clamp(scrollY / strecke()) * ENDE; baue().catch(e => { console.error(e); $('stand').textContent = 'Der Film konnte nicht geladen werden.'; });
+schilder(); t = ziel = rast(clamp(scrollY / strecke()) * ENDE); baue().catch(e => { console.error(e); $('stand').textContent = 'Der Film konnte nicht geladen werden.'; });
 self.film = { geh: x => { t = ziel = x; geh(x); wecke(); }, stand: () => ({ t, art, offen: lager?.offen.size, geladen: lager?.geladen, packs: lager?.idx?.packs, gemalt, neu, laeuft }) };
