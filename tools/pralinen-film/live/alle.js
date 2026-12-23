@@ -21,7 +21,7 @@ const Z = new URLSearchParams(location.search),
 const hole = async (u, art) => {
   for (let v = 0; ; v++)
     try {
-      const r = await fetch(u);
+      const r = await fetch(new URL(u, import.meta.url));
       if (!r.ok) throw Error(u + ' ' + r.status);
       return await r[art]();
     } catch (e) {
@@ -373,7 +373,7 @@ async function lade(p) {
 let reihe = false,
   leben = 0;
 async function pflege() {
-  if (reihe || weg_) return;
+  if (reihe || weg_ || vorbei || (KL && ziel < 0.1)) return;
   reihe = true;
   try {
     for (;;) {
@@ -1053,6 +1053,7 @@ function zeichne(dt = 0) {
   zeichneSchatten();
   ren.render(szene, kam);
   pflege();
+  document.body.classList.toggle('anfang', t < 0.3);
   document.body.classList.toggle('mitten', t > T0 - 0.3 && t < F + 0.15);
   const wo_ = clamp(Math.floor(t - T0 + 0.06), 0, N - 1);
   punkte.forEach((b, i) => b.toggleAttribute('aria-current', i === wo_));
@@ -1109,7 +1110,8 @@ async function baue() {
 }
 
 /* ---------- running ---------- */
-const strecke = () => $('film').offsetHeight - $('buehne').offsetHeight,
+// the last screen of #film is for the photos sliding over the picture
+const strecke = () => $('film').offsetHeight - 2 * $('buehne').offsetHeight,
   geh = x => scrollTo(0, clamp(x / ENDE) * strecke()),
   ruhig = matchMedia('(prefers-reduced-motion:reduce)');
 // Slow phone: a little less resolution. If that does not help (a phone in battery saver only ever draws 30 pictures a second), it goes back and stays.
@@ -1136,7 +1138,8 @@ function tempoCheck(m) {
 let laeuft = false,
   uhr = 0,
   neu = false,
-  spielt = false;
+  spielt = false,
+  vorbei = false; // the photos cover the whole picture: nothing to draw, nothing to load
 const zeiten = [];
 function wecke() {
   if (!laeuft) {
@@ -1149,6 +1152,11 @@ function takt(ms) {
   const roh = uhr ? ms - uhr : 0,
     dt = Math.min(0.05, roh / 1000 || 1 / 60);
   uhr = ms;
+  if (vorbei) {
+    t = ziel;
+    laeuft = false;
+    return;
+  }
   if (spielt) {
     t = ziel = Math.min(ENDE, t + dt * 0.3);
     geh(t);
@@ -1231,9 +1239,11 @@ $('sprache').onclick = () => {
   document.documentElement.lang = de() ? 'en' : 'de';
   schilder();
 };
+const lage = () => document.body.classList.toggle('vorbei', (vorbei = scrollY > strecke() + $('buehne').offsetHeight * 0.95));
 addEventListener(
   'scroll',
   () => {
+    lage();
     if (!spielt) {
       ziel = clamp(scrollY / strecke()) * ENDE;
       wecke();
@@ -1338,7 +1348,9 @@ punkte.forEach((b, i) => {
     if (e.pointerType === 'mouse') nameAn();
   };
 });
+document.querySelector('#leiste a').onclick = stopp;
 schilder();
+lage();
 t = ziel = clamp(scrollY / strecke()) * ENDE;
 await baue();
 for (const p of P) if (p.n) await grundform(p);
@@ -1346,10 +1358,21 @@ document.body.classList.add('da');
 neu = true;
 wecke();
 // afterwards the rest is fetched quietly, in the order of the film, so that it is there before it is needed
-if (!navigator.connection?.saveData)
-  (async () => {
-    for (const p of P) if (p.e.da) await blob(p.e.name + '.bin').catch(() => {});
-  })();
+// (phones wait until somebody scrolls: who only wants to see the photos should not pay for the rest)
+const vorladen = async () => {
+  for (const p of P) if (p.e.da && !vorbei) await blob(p.e.name + '.bin').catch(() => {});
+};
+if (!navigator.connection?.saveData) {
+  if (!KL) vorladen();
+  else {
+    const los = () => {
+      if (vorbei || ziel < 0.1) return;
+      removeEventListener('scroll', los);
+      vorladen();
+    };
+    addEventListener('scroll', los, { passive: true });
+  }
+}
 // for the checking scripts only (?fest)
 if (Z.has('fest'))
   self.probe = {

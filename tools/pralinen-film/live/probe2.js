@@ -3,13 +3,13 @@ const { chromium } = require('playwright'),
   http = require('http'),
   fs = require('fs'),
   path = require('path'),
-  root = __dirname + '/alle/';
+  root = (process.env.SEITE || __dirname + '/../../..') + '/';
 const [, , gr, ts, pre, ...opt] = process.argv,
   [w, h] = gr.replace('m', '').split('x').map(Number);
 (async () => {
   const srv = http
     .createServer((q, r) => {
-      const u = q.url.split('?')[0].slice(1) || 'index.html';
+      const u = q.url.split('?')[0].slice(1).replace(/\/$/, '/index.html');
       fs.readFile(root + u, (e, d) => {
         r.writeHead(e ? 404 : 200, {
           'content-type':
@@ -32,7 +32,7 @@ const [, , gr, ts, pre, ...opt] = process.argv,
   p.on('pageerror', e => E.add(e.message));
   p.on('console', m => ['error', 'warning'].includes(m.type()) && E.add(m.text().slice(0, 900)));
   p.on('response', r => r.status() > 399 && E.add(r.url()));
-  await p.goto(`http://localhost:${srv.address().port}/?fest${process.env.L ? '&l=' + process.env.L : ''}`);
+  await p.goto(`http://localhost:${srv.address().port}/pralinen/?fest${process.env.L ? '&l=' + process.env.L : ''}`);
   await p
     .waitForFunction(
       () => (window.probe && document.body.classList.contains('da')) || document.getElementById('warte').textContent.includes('could'),

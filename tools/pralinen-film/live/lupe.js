@@ -3,12 +3,12 @@ const { chromium } = require('playwright'),
   http = require('http'),
   fs = require('fs'),
   path = require('path'),
-  root = __dirname + '/alle/',
+  root = (process.env.SEITE || __dirname + '/../../..') + '/',
   [, , art, L, pre] = process.argv;
 (async () => {
   const srv = http
     .createServer((q, r) => {
-      const u = q.url.split('?')[0].slice(1) || 'index.html';
+      const u = q.url.split('?')[0].slice(1).replace(/\/$/, '/index.html');
       fs.readFile(root + u, (e, d) => {
         r.writeHead(e ? 404 : 200, {
           'content-type':
@@ -24,7 +24,7 @@ const { chromium } = require('playwright'),
       await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true })
     ).newPage();
   p.on('pageerror', e => console.log(e.message));
-  await p.goto(`http://localhost:${srv.address().port}/?fest&scharf&${art}`);
+  await p.goto(`http://localhost:${srv.address().port}/pralinen/?fest&scharf&${art}`);
   await p.waitForSelector('body.da', { timeout: 60000 });
   let i = 0;
   for (const s of L.split(',')) {

@@ -30,7 +30,7 @@ jobs:
           cp -r assets/css assets/js assets/fonts _site/assets/
           cp assets/img/*.webp assets/img/favicon.svg assets/img/favicon-32.png assets/img/apple-touch-icon.png _site/assets/img/
           cp -r pralinen _site/
-          find _site/pralinen -name '*.json' -delete
+          find _site/pralinen/img -name '*.json' -delete
 
       - name: Check every local link resolves
         shell: python

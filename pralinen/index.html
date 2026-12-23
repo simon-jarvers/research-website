@@ -1,149 +1,695 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Handgemachte Pralinen · Weihnachten 2026</title>
-  <meta name="description" content="Sieben Sorten handgemachte vegane Pralinen, Weihnachten 2026.">
-  <meta name="robots" content="noindex, nofollow">
-  <link rel="canonical" href="https://simon-jarvers.de/pralinen/">
-  <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg">
-  <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
-  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://simon-jarvers.de/pralinen/">
-  <meta property="og:title" content="Handgemachte Pralinen">
-  <meta property="og:description" content="Weihnachten 2026 · Vegan">
-  <meta property="og:image" content="https://simon-jarvers.de/pralinen/img/vorschau.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="theme-color" content="#f8f1e7">
-  <link rel="preload" href="/assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
-  <script>document.documentElement.classList.add('js')</script>
-  <style>
-    @font-face { font-family: "Hanken Grotesk"; src: url("/assets/fonts/hanken-grotesk.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-    @property --r { syntax: "<percentage>"; inherits: false; initial-value: 56%; }
-
-    :root {
-      --bg: #f8f1e7;        /* same cream as the paper in the photos */
-      --glow: #fbf4e6;
-      --ink: #2b221c;
-      --soft: #7a6656;
-      --warm: #8a5a3c;
-      --gap: clamp(4px, 2vw, 24px);
-    }
-    * { box-sizing: border-box; }
-    /* the enlarged photos reach past the screen edge (only their faded,
-       transparent rim); clip it so phones do not widen the page */
-    html, body { overflow-x: clip; }
-    html { -webkit-text-size-adjust: 100%; }
-    body {
-      margin: 0;
-      color: var(--ink);
-      font: 17px/1.55 "Hanken Grotesk", system-ui, sans-serif;
-      background: radial-gradient(120% 70% at 50% 0%, var(--glow) 0%, var(--bg) 55%) var(--bg);
-    }
-    ::selection { background: #f2b220; }
-
-    main { width: min(1080px, 100% - 32px); margin: auto; padding: 56px 0 48px; }
-
-    header { text-align: center; }
-    h1 {
-      font-weight: 500;
-      font-size: clamp(34px, 6.4vw, 56px);
-      line-height: 1.08;
-      letter-spacing: -0.01em;
-      margin: 0 0 12px;
-      text-wrap: balance;
-    }
-    header p { margin: 0; color: var(--soft); font-size: 18px; line-height: 1.45; }
-    .opener {
-      height: 8px;
-      width: min(560px, 100%);
-      margin: 32px auto 0;
-      background: var(--warm);
-      -webkit-mask: url("/assets/img/crayon-ink.webp") center / 100% 100% no-repeat;
-              mask: url("/assets/img/crayon-ink.webp") center / 100% 100% no-repeat;
-    }
-
-    ol {
-      overflow-x: clip;
-      overflow-clip-margin: 16px;
-      list-style: none;
-      margin: 28px 0 0;
-      padding: 0;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 4px var(--gap);
-    }
-    li { width: calc((100% - 3 * var(--gap)) / 4); margin-bottom: 22px; text-align: center; }
-    .spot { aspect-ratio: 1; margin: 0 -6%; }
-    /* Each photo fades into the page like a spotlight. --z restores every
-       praline to the same visual size: wide ones are cropped looser so they
-       sit fully inside the opaque centre, then scaled back up. */
-    .spot img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      transform: scale(var(--z, 1));
-      -webkit-mask-image: radial-gradient(closest-side, #000 var(--r), transparent 100%);
-              mask-image: radial-gradient(closest-side, #000 var(--r), transparent 100%);
-    }
-    .js .spot img {
-      --r: 0%;
-      opacity: 0;
-      transition: --r 1.6s cubic-bezier(.2, .7, .2, 1) calc(var(--i) * 120ms),
-                  opacity 1.2s calc(var(--i) * 120ms);
-    }
-    .js.lit .spot img { --r: 56%; opacity: 1; }
-    h2 {
-      position: relative;
-      z-index: 1;
-      margin: -2px 0 0;
-      font-weight: 500;
-      font-size: clamp(17px, 2vw, 21px);
-      line-height: 1.25;
-    }
-
-    footer { text-align: center; padding: 0 16px 32px; font-size: 13px; color: var(--soft); }
-    footer a { color: inherit; text-underline-offset: 3px; }
-
-    @media (max-width: 760px) {
-      li { width: calc((100% - var(--gap)) / 2); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .js .spot img { transition: none; }
-    }
-  </style>
-</head>
-<body>
-  <main>
-    <header>
-      <h1>Handgemachte Pralinen</h1>
-      <p>Weihnachten 2026</p>
-      <p>Vegan</p>
-      <div class="opener" aria-hidden="true"></div>
-    </header>
-
-    <ol>
-      <li style="--i:0; --z:1.106"><div class="spot"><img src="img/himbeer-480.webp" srcset="img/himbeer-480.webp 480w, img/himbeer-960.webp 960w" sizes="(max-width: 760px) 60vw, 330px" width="480" height="480" alt=""></div><h2>Himbeer</h2></li>
-      <li style="--i:1; --z:1.127"><div class="spot"><img src="img/maracuja-480.webp" srcset="img/maracuja-480.webp 480w, img/maracuja-960.webp 960w" sizes="(max-width: 760px) 60vw, 330px" width="480" height="480" alt=""></div><h2>Maracuja</h2></li>
-      <li style="--i:2; --z:1.109"><div class="spot"><img src="img/kaffee-480.webp" srcset="img/kaffee-480.webp 480w, img/kaffee-960.webp 960w" sizes="(max-width: 760px) 60vw, 330px" width="480" height="480" alt=""></div><h2>Kaffee</h2></li>
-      <li style="--i:3; --z:1.218"><div class="spot"><img src="img/lebkuchen-480.webp" srcset="img/lebkuchen-480.webp 480w, img/lebkuchen-960.webp 960w" sizes="(max-width: 760px) 60vw, 330px" width="480" height="480" alt=""></div><h2>Lebkuchen</h2></li>
-      <li style="--i:4; --z:1.144"><div class="spot"><img src="img/nougat-480.webp" srcset="img/nougat-480.webp 480w, img/nougat-960.webp 960w" sizes="(max-width: 760px) 60vw, 330px" width="480" height="480" alt=""></div><h2>Nougat</h2></li>
-      <li style="--i:5; --z:1.499"><div class="spot"><img src="img/mandel-marzipan-480.webp" srcset="img/mandel-marzipan-480.webp 480w, img/mandel-marzipan-960.webp 960w" sizes="(max-width: 760px) 60vw, 330px" width="480" height="480" alt=""></div><h2>Mandel Marzipan</h2></li>
-      <li style="--i:6; --z:1.175"><div class="spot"><img src="img/pistazien-marzipan-480.webp" srcset="img/pistazien-marzipan-480.webp 480w, img/pistazien-marzipan-960.webp 960w" sizes="(max-width: 760px) 60vw, 330px" width="480" height="480" alt=""></div><h2>Pistazien Marzipan</h2></li>
-    </ol>
-  </main>
-
-  <footer><a href="/imprint.html">Impressum</a> · <a href="/privacy.html">Datenschutz</a></footer>
-
-  <script>
-    // Light the photos one after another once they have loaded.
-    const imgs = [...document.querySelectorAll('.spot img')];
-    Promise.all(imgs.map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; })))
-      .then(() => requestAnimationFrame(() => document.documentElement.classList.add('lit')));
-  </script>
-</body>
+<!doctype html>
+<html lang="de" class="ohne">
+  <head>
+    <meta charset="utf-8" />
+    <title>Vegane handgemachte Pralinen · Weihnachten 2026</title>
+    <meta name="description" content="Vegane handgemachte Pralinen, Weihnachten 2026: Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und Marzipan." />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#a9cdf0" />
+    <link rel="canonical" href="https://simon-jarvers.de/pralinen/" />
+    <link rel="icon" type="image/svg+xml" href="/assets/img/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://simon-jarvers.de/pralinen/" />
+    <meta property="og:title" content="Vegane handgemachte Pralinen" />
+    <meta property="og:description" content="Weihnachten 2026" />
+    <meta property="og:image" content="https://simon-jarvers.de/pralinen/img/vorschau.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <link rel="preload" href="/assets/fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin />
+    <style>
+      @font-face {
+        font-family: "Hanken Grotesk";
+        src: url("/assets/fonts/hanken-grotesk.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
+      :root {
+        --ink: #24110a;
+        --papier: #f8f1e7; /* same cream as the paper in the photos */
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        overflow-x: clip;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: #86b4e5;
+        font:
+          500 15px/1.4 "Hanken Grotesk",
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      #film {
+        position: relative;
+        height: 2760vh; /* the last screen: the photos slide over the bag */
+      }
+      #buehne {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        height: 100lvh;
+        overflow: clip;
+        touch-action: pan-y pinch-zoom;
+        cursor: grab;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #buehne.zieht {
+        cursor: grabbing;
+      }
+      @media (hover: none) {
+        #buehne {
+          cursor: auto;
+        }
+      }
+      #mass {
+        position: absolute;
+        height: 100vh;
+        height: 100svh;
+        width: 0;
+        visibility: hidden;
+      }
+      #grund {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle farthest-corner, #d3e6fa, #86b4e5);
+      }
+      #bild {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      .da #bild {
+        opacity: 1;
+      }
+      #warte {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        font-weight: 650;
+      }
+      .da #warte {
+        display: none;
+      }
+      #worte {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform-origin: 0 0;
+        pointer-events: none;
+      }
+      .wort {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform-origin: 0 0;
+        visibility: hidden;
+      }
+      .wort > div {
+        display: grid;
+        gap: 16px;
+        transform: translateY(-50%);
+      }
+      .hoch .wort:first-child > div,
+      .hoch .wort:last-child > div {
+        translate: 0 16px;
+      }
+      html[lang="de"] :is(.wort, #punkte, #leiste a, #sorten) [lang="en"],
+      html[lang="en"] :is(.wort, #punkte, #leiste a, #sorten) [lang="de"] {
+        display: none;
+      }
+      .wort h1,
+      .wort h2,
+      .wort p {
+        margin: 0;
+      }
+      .wort h1,
+      .wort h2 {
+        font-size: 62px;
+        font-weight: 750;
+        letter-spacing: -0.035em;
+        line-height: 0.96;
+        text-wrap: balance;
+      }
+      .wort p {
+        font-size: 20px;
+        line-height: 1.4;
+        text-wrap: pretty;
+      }
+      .wort h1 ~ p {
+        line-height: 1.05;
+      }
+      .wort .klein {
+        font-size: 17px;
+      }
+      #leiste {
+        position: fixed;
+        z-index: 2;
+        right: max(12px, env(safe-area-inset-right));
+        top: max(12px, env(safe-area-inset-top));
+        display: flex;
+        gap: 6px;
+        transition: opacity 0.25s;
+      }
+      button,
+      #leiste a {
+        font: inherit;
+        font-weight: 650;
+        color: var(--ink);
+        background: #ffffffd9;
+        border: 0;
+        border-radius: 999px;
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 16px;
+        cursor: pointer;
+      }
+      #leiste a {
+        display: grid;
+        place-items: center;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      button:hover,
+      #leiste a:hover {
+        background: #fff;
+      }
+      :focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 2px;
+      }
+      @media (max-aspect-ratio: 9/10) {
+        #leiste {
+          top: auto;
+          bottom: max(12px, env(safe-area-inset-bottom));
+        }
+      }
+      #punkte {
+        position: fixed;
+        z-index: 2;
+        right: clamp(4px, 1.4vw, 24px);
+        top: 50%;
+        transform: translateY(-50%);
+        display: grid;
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.3s,
+          visibility 0.3s;
+      }
+      .mitten #punkte {
+        opacity: 1;
+        visibility: visible;
+      }
+      #punkte button {
+        position: relative;
+        width: 44px;
+        height: 44px;
+        min-height: 0;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        background: none;
+      }
+      #punkte button::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--c);
+        border: 3px solid var(--ink);
+        transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      #punkte button[aria-current]::before {
+        transform: scale(1.7);
+      }
+      @media (hover: hover) {
+        #punkte button:hover {
+          background: none;
+        }
+        #punkte button:hover::before {
+          transform: scale(1.7);
+        }
+      }
+      #punkte span {
+        position: absolute;
+        right: 52px;
+        white-space: nowrap;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1;
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: #ffffffd9;
+        opacity: 0;
+        transition: opacity 0.2s;
+        pointer-events: none;
+      }
+      #punkte .name span,
+      #punkte button:focus-visible span {
+        opacity: 1;
+      }
+      @media (max-aspect-ratio: 9/10) {
+        #punkte {
+          right: 0;
+        }
+        #punkte button {
+          width: 32px;
+          height: 32px;
+        }
+        #punkte button::before {
+          width: 11px;
+          height: 11px;
+          border-width: 2px;
+        }
+        #punkte span {
+          right: 42px;
+        }
+      }
+      body.still:not(.anfang) #leiste:not(:focus-within) {
+        opacity: 0;
+        pointer-events: none;
+      }
+      body.vorbei :is(#leiste, #punkte) {
+        visibility: hidden;
+      }
+      /* the photos: they fade in over the picture, from clear to the cream of the paper */
+      #sorten {
+        position: relative;
+        overflow-x: clip;
+        z-index: 1;
+        margin-top: -100vh;
+        margin-top: -100lvh;
+        padding: 62vh 16px 32px;
+        background: linear-gradient(#f8f1e700, #f8f1e7e6 38vh, var(--papier) 56vh);
+        color: #2b221c;
+        text-align: center;
+        font-size: 17px;
+      }
+      #sorten h2 {
+        margin: 0 0 12px;
+        font-size: clamp(34px, 6.4vw, 56px);
+        font-weight: 750;
+        letter-spacing: -0.035em;
+        line-height: 1;
+        scroll-margin-top: 56px;
+      }
+      #sorten > p {
+        margin: 0 auto;
+        max-width: 34em;
+        color: #6e5b4c;
+        text-wrap: balance;
+      }
+      #sorten ol {
+        --gap: clamp(4px, 2vw, 24px);
+        list-style: none;
+        width: min(1080px, 100%);
+        margin: 32px auto 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 4px var(--gap);
+      }
+      #sorten li {
+        width: calc((100% - 3 * var(--gap)) / 4);
+        margin-bottom: 28px;
+      }
+      .foto {
+        aspect-ratio: 1;
+        margin: 0 -6%;
+      }
+      /* Each photo fades into the page like a spotlight. --z brings every praline to the same visual size: wide ones are cropped looser. */
+      .foto img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        transform: scale(var(--z, 1));
+        -webkit-mask-image: radial-gradient(closest-side, #000 56%, transparent 100%);
+        mask-image: radial-gradient(closest-side, #000 56%, transparent 100%);
+      }
+      #sorten :is(h3, li p) {
+        position: relative;
+        z-index: 1; /* above the faded rim of the photo below */
+      }
+      #sorten h3 {
+        margin: -2px 0 2px;
+        font-size: clamp(17px, 2vw, 21px);
+        font-weight: 650;
+        line-height: 1.25;
+      }
+      #sorten li p {
+        margin: 0;
+        padding: 0 4px;
+        font-size: 15px;
+        line-height: 1.4;
+        color: #6e5b4c;
+        text-wrap: balance;
+      }
+      #sorten footer {
+        margin-top: 40px;
+        font-size: 13px;
+        color: #6e5b4c;
+      }
+      #sorten footer a {
+        color: inherit;
+        text-underline-offset: 3px;
+        display: inline-block;
+        padding: 12px 4px;
+      }
+      @media (max-width: 760px) {
+        #sorten li {
+          width: calc((100% - var(--gap)) / 2);
+        }
+      }
+      /* without the 3D scene: title and photos */
+      .ohne #film,
+      .ohne #buehne {
+        height: auto;
+      }
+      .ohne #buehne {
+        position: static;
+        cursor: auto;
+        user-select: auto;
+        -webkit-user-select: auto;
+        padding: 56px 16px 0;
+        text-align: center;
+      }
+      .ohne #worte,
+      .ohne .wort:first-child {
+        position: static;
+        visibility: visible !important;
+        opacity: 1 !important;
+        transform: none !important;
+        width: auto !important;
+        height: auto !important;
+      }
+      .ohne .wort:first-child > div {
+        transform: none;
+        translate: none !important;
+      }
+      .ohne .wort h1 {
+        font-size: clamp(34px, 9vw, 62px);
+      }
+      .ohne #sorten {
+        margin-top: 0;
+        padding-top: 56px;
+        background: none;
+      }
+      .ohne :is(.wort:not(:first-child), #leiste, #punkte, canvas, #warte, #grund) {
+        display: none;
+      }
+      .ohne body {
+        background: var(--papier);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #leiste,
+        #punkte,
+        #punkte * {
+          transition: none;
+        }
+      }
+    </style>
+    <script>
+      /* "ohne": title and photos, as a normal page. Stays without JavaScript, comes back if the 3D scene cannot start. */
+      {
+        const c = document.documentElement.classList;
+        c.remove("ohne");
+        const aus = () => document.body?.classList.contains("da") || c.add("ohne");
+        addEventListener("error", (e) => (e.target === window || e.target.tagName === "SCRIPT") && aus(), true);
+        addEventListener("unhandledrejection", aus);
+      }
+    </script>
+  </head>
+  <body>
+    <main id="film">
+      <i id="mass"></i>
+      <div id="buehne">
+        <div id="grund"></div>
+        <canvas id="bild" role="img" aria-label="Pralinen, die sich beim Scrollen öffnen"></canvas>
+        <p id="warte">Pralinen werden geladen</p>
+        <div id="worte">
+          <section class="wort">
+            <div lang="de">
+              <h1>Vegane<br />Handgemachte<br />Pralinen</h1>
+              <p>Weihnachten 2026</p>
+            </div>
+            <div lang="en">
+              <h1>Vegan<br />Handmade<br />Pralines</h1>
+              <p>Christmas 2026</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Spekulatius</h2>
+              <p>Spekulatiusfüllung mit Orangenabrieb und echter Vanille, ummantelt mit Zartbitterschokolade, dekoriert mit Spekulatiusbröseln.</p>
+            </div>
+            <div lang="en">
+              <h2>Speculoos</h2>
+              <p>Speculoos filling with orange zest and real vanilla, coated in dark chocolate, topped with speculoos crumbs.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Mango-<br />Maracuja</h2>
+              <p>Mango-Maracuja-Füllung, ummantelt mit Zartbitterschokolade, dekoriert mit goldenen Zuckerkristallen.</p>
+            </div>
+            <div lang="en">
+              <h2>Mango and passion fruit</h2>
+              <p>Mango and passion fruit filling, coated in dark chocolate, topped with golden sugar crystals.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Kaffee</h2>
+              <p>Kaffeefüllung, ummantelt mit Zartbitterschokolade, bestäubt mit Kakaopulver.</p>
+            </div>
+            <div lang="en">
+              <h2>Coffee</h2>
+              <p>Coffee filling, coated in dark chocolate, dusted with cocoa powder.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Himbeere</h2>
+              <p>Himbeerfüllung, ummantelt mit Zartbitterschokolade, dekoriert mit gefriergetrockneter Himbeere.</p>
+            </div>
+            <div lang="en">
+              <h2>Raspberry</h2>
+              <p>Raspberry filling, coated in dark chocolate, topped with freeze-dried raspberry.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Nougat</h2>
+              <p>Haselnussnougat, ummantelt mit Zartbitterschokolade, dekoriert mit Krokant.</p>
+            </div>
+            <div lang="en">
+              <h2>Nougat</h2>
+              <p>Hazelnut nougat, coated in dark chocolate, topped with brittle.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Marzipan mit Mandel</h2>
+              <p>Mandelmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer gebrannten Mandel.</p>
+              <p class="klein">In deiner Tüte ist eine der beiden Marzipansorten.</p>
+            </div>
+            <div lang="en">
+              <h2>Marzipan with almond</h2>
+              <p>Almond marzipan, coated in dark chocolate, topped with a candied almond.</p>
+              <p class="klein">Your bag holds one of the two marzipan varieties.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Marzipan mit Pistazie</h2>
+              <p>Pistazienmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer halben Pistazie.</p>
+              <p class="klein">In deiner Tüte ist eine der beiden Marzipansorten.</p>
+            </div>
+            <div lang="en">
+              <h2>Marzipan with pistachio</h2>
+              <p>Pistachio marzipan, coated in dark chocolate, topped with half a pistachio.</p>
+              <p class="klein">Your bag holds one of the two marzipan varieties.</p>
+            </div>
+          </section>
+          <section class="wort">
+            <div lang="de">
+              <h2>Frohe Weihnachten</h2>
+              <p>Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und eine der beiden Marzipansorten.</p>
+            </div>
+            <div lang="en">
+              <h2>Merry Christmas</h2>
+              <p>Speculoos, mango and passion fruit, coffee, raspberry, nougat and one of the two marzipans.</p>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <section id="sorten" aria-labelledby="alle-sorten">
+      <h2 id="alle-sorten"><span lang="de">Alle Sorten</span><span lang="en">All varieties</span></h2>
+      <p>
+        <span lang="de">In jeder Tüte sind sechs Pralinen, darunter eine der beiden Marzipansorten.</span
+        ><span lang="en">Each bag holds six pralines, including one of the two marzipan varieties.</span>
+      </p>
+      <ol>
+        <li style="--z: 1.218">
+          <div class="foto">
+            <img
+              src="img/lebkuchen-480.webp"
+              srcset="img/lebkuchen-480.webp 480w, img/lebkuchen-960.webp 960w"
+              sizes="(max-width: 760px) 60vw, 330px"
+              width="480"
+              height="480"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </div>
+          <h3><span lang="de">Spekulatius</span><span lang="en">Speculoos</span></h3>
+          <p><span lang="de">mit Orangenabrieb und echter Vanille</span><span lang="en">with orange zest and real vanilla</span></p>
+        </li>
+        <li style="--z: 1.127">
+          <div class="foto">
+            <img
+              src="img/maracuja-480.webp"
+              srcset="img/maracuja-480.webp 480w, img/maracuja-960.webp 960w"
+              sizes="(max-width: 760px) 60vw, 330px"
+              width="480"
+              height="480"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </div>
+          <h3><span lang="de">Mango-Maracuja</span><span lang="en">Mango and passion fruit</span></h3>
+          <p><span lang="de">mit goldenen Zuckerkristallen</span><span lang="en">with golden sugar crystals</span></p>
+        </li>
+        <li style="--z: 1.109">
+          <div class="foto">
+            <img
+              src="img/kaffee-480.webp"
+              srcset="img/kaffee-480.webp 480w, img/kaffee-960.webp 960w"
+              sizes="(max-width: 760px) 60vw, 330px"
+              width="480"
+              height="480"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </div>
+          <h3><span lang="de">Kaffee</span><span lang="en">Coffee</span></h3>
+          <p><span lang="de">mit Kakaopulver bestäubt</span><span lang="en">dusted with cocoa powder</span></p>
+        </li>
+        <li style="--z: 1.106">
+          <div class="foto">
+            <img
+              src="img/himbeer-480.webp"
+              srcset="img/himbeer-480.webp 480w, img/himbeer-960.webp 960w"
+              sizes="(max-width: 760px) 60vw, 330px"
+              width="480"
+              height="480"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </div>
+          <h3><span lang="de">Himbeere</span><span lang="en">Raspberry</span></h3>
+          <p><span lang="de">mit gefriergetrockneter Himbeere</span><span lang="en">with freeze-dried raspberry</span></p>
+        </li>
+        <li style="--z: 1.144">
+          <div class="foto">
+            <img
+              src="img/nougat-480.webp"
+              srcset="img/nougat-480.webp 480w, img/nougat-960.webp 960w"
+              sizes="(max-width: 760px) 60vw, 330px"
+              width="480"
+              height="480"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </div>
+          <h3><span lang="de">Nougat</span><span lang="en">Nougat</span></h3>
+          <p><span lang="de">aus Haselnüssen, mit Krokant</span><span lang="en">made with hazelnuts, topped with brittle</span></p>
+        </li>
+        <li style="--z: 1.499">
+          <div class="foto">
+            <img
+              src="img/mandel-marzipan-480.webp"
+              srcset="img/mandel-marzipan-480.webp 480w, img/mandel-marzipan-960.webp 960w"
+              sizes="(max-width: 760px) 60vw, 330px"
+              width="480"
+              height="480"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </div>
+          <h3><span lang="de">Marzipan mit Mandel</span><span lang="en">Marzipan with almond</span></h3>
+          <p><span lang="de">mit einer gebrannten Mandel</span><span lang="en">with a candied almond</span></p>
+        </li>
+        <li style="--z: 1.175">
+          <div class="foto">
+            <img
+              src="img/pistazien-marzipan-480.webp"
+              srcset="img/pistazien-marzipan-480.webp 480w, img/pistazien-marzipan-960.webp 960w"
+              sizes="(max-width: 760px) 60vw, 330px"
+              width="480"
+              height="480"
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          </div>
+          <h3><span lang="de">Marzipan mit Pistazie</span><span lang="en">Marzipan with pistachio</span></h3>
+          <p><span lang="de">mit einer halben Pistazie</span><span lang="en">with half a pistachio</span></p>
+        </li>
+      </ol>
+      <footer>
+        <a href="/imprint.html"><span lang="de">Impressum</span><span lang="en">Imprint</span></a> ·
+        <a href="/privacy.html"><span lang="de">Datenschutz</span><span lang="en">Privacy</span></a>
+      </footer>
+    </section>
+    <nav id="punkte" aria-label="Sorten">
+      <button type="button" style="--c: #a85a22"><span lang="de">Spekulatius</span><span lang="en">Speculoos</span></button
+      ><button type="button" style="--c: #f09a08"><span lang="de">Mango-Maracuja</span><span lang="en">Mango and passion fruit</span></button
+      ><button type="button" style="--c: #6b4024"><span lang="de">Kaffee</span><span lang="en">Coffee</span></button
+      ><button type="button" style="--c: #b3122f"><span lang="de">Himbeere</span><span lang="en">Raspberry</span></button
+      ><button type="button" style="--c: #9a6238"><span lang="de">Nougat</span><span lang="en">Nougat</span></button
+      ><button type="button" style="--c: #edd3a0"><span lang="de">Marzipan mit Mandel</span><span lang="en">Marzipan with almond</span></button
+      ><button type="button" style="--c: #94ad3c"><span lang="de">Marzipan mit Pistazie</span><span lang="en">Marzipan with pistachio</span></button>
+    </nav>
+    <div id="leiste">
+      <a href="#alle-sorten"><span lang="de">Alle Sorten</span><span lang="en">All varieties</span></a
+      ><button type="button" id="spiel">Abspielen</button><button type="button" id="sprache" lang="en">English</button>
+    </div>
+    <script>
+      const FARBEN = [
+        ["#d3e6fa", "#86b4e5"],
+        ["#fa9d66", "#e8703a"],
+        ["#ffd766", "#fbb91c"],
+        ["#e6c2a2", "#cfa07a"],
+        ["#fb93a6", "#ec5c7a"],
+        ["#fbdcb8", "#efbd87"],
+        ["#fcdcdf", "#f2b0b8"],
+        ["#d5e3a8", "#b5cb78"],
+        ["#d3e6fa", "#86b4e5"],
+      ];
+    </script>
+    <script type="module" src="3d/alle.min.js"></script>
+  </body>
 </html>

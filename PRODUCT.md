@@ -36,11 +36,12 @@ Stance: evidence-first and open about his own position. He is not a neutral obse
 
 ## Capabilities and Constraints
 
-- **One page**, in this order: hero → about text → two personal photos → research → footer. No subpages besides the legally required Imprint and Privacy pages, a 404, and the unlisted Christmas praline page (`/pralinen/`, German, noindex), which is reached by QR code from the gift card and by one link in the about text.
+- **One page**, in this order: hero → about text → two personal photos → research → footer. No subpages besides the legally required Imprint and Privacy pages, a 404, and the unlisted Christmas praline page (`/pralinen/`, German with an English switch, noindex), which is reached by QR code from the gift card and by one link in the about text.
+- **Praline page**, in this order: a scroll scene in live 3D (the gift bag opens, seven varieties break open, the bag closes) → photos of all varieties → Imprint and Privacy. The photos stay: they show the real pralines and carry the page where 3D does not run. Phones load about 4 MB at the start and up to 15 MB for the whole scene, only once somebody scrolls. Source and build steps: `tools/pralinen-film/live/`.
 - **Hero:** the hand-drawn sign, the line "PhD researcher in AI governance at TU Munich.", and contact icons (email, LinkedIn, Google Scholar).
 - **Research:** "Scalable Governance" (initiative blurb, then papers newest first, each collapsed by default and expandable to authors, venue, abstract, and link) and "AI in research" (marked exploratory; one framing sentence plus an unnamed study under review).
 - **Nav:** About · Research · Contact, as in-page anchors.
-- **Stack:** plain static HTML/CSS (minimal JS only where needed), GitHub Pages, custom domain via `CNAME`. No build step.
+- **Stack:** plain static HTML/CSS (minimal JS only where needed), GitHub Pages, custom domain via `CNAME`. No build step, except for the 3D scene of the praline page.
 - **Low maintenance:** nothing time-sensitive (no news feed, no "upcoming" items, no CV PDF). Adding a paper should mean adding one entry.
 - **Language:** English. Imprint and Privacy follow German law (Impressumspflicht).
 - **Employer:** described as "an AI startup", never named.

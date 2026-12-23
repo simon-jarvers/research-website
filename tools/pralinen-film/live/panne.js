@@ -3,14 +3,14 @@ const { chromium } = require('playwright'),
   http = require('http'),
   fs = require('fs'),
   path = require('path'),
-  root = __dirname + '/alle/',
+  root = (process.env.SEITE || __dirname + '/../../..') + '/',
   teil = process.argv[2];
 (async () => {
   let aus = teil === 'netz' ? 6 : 0;
   const wege = [],
     srv = http
       .createServer((q, r) => {
-        const u = q.url.split('?')[0].slice(1) || 'index.html';
+        const u = q.url.split('?')[0].slice(1).replace(/\/$/, '/index.html');
         wege.push(u);
         if (/lebkuchen/.test(u) && aus-- > 0) {
           r.writeHead(503);
@@ -31,7 +31,7 @@ const { chromium } = require('playwright'),
     E = [];
   p.on('pageerror', e => E.push(e.message));
   p.on('console', m => /error|warn/.test(m.type()) && !/GPU stall|parallel_shader/.test(m.text()) && E.push(m.text().slice(0, 200)));
-  await p.goto(`http://localhost:${srv.address().port}/?fest`);
+  await p.goto(`http://localhost:${srv.address().port}/pralinen/?fest`);
   await p.waitForSelector('body.da', { timeout: 60000 });
   const o = { teil },
     roll = x => p.evaluate(x => scrollTo(0, ((document.getElementById('film').offsetHeight - innerHeight) * x) / 10.65), x),
