@@ -1,0 +1,74 @@
+"""python live/packe_alle.py: roh/ -> live/alle/ (one file of meshes per variety, textures, movement of the approved film as numbers). Missing parts are skipped, unchanged pictures are kept."""
+import json,os,sys,numpy as np
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image
+sys.path.insert(0,'film'); from lib import vn,fbm
+D='live/roh/'; Z='live/alle/'; os.makedirs(Z+'m',exist_ok=True)
+SORTEN=['lebkuchen','maracuja','kaffee','himbeer','nougat','mandel','pistazie']; SEED=[4,2,3,1,5,6,7]; AB=[0,0,0,0,0,-.16,-.18]
+# ingredients: model, the place in the film's list it takes, size; the first entry of each variety is followed around the praline
+T={'lebkuchen':[('zimt1',None),('zimt2',None),('zeste1',None),('zeste2',None),('vanille1',None),('vanille2',None)],
+ 'maracuja':[('frucht',0,1),('scheibe',1,1),('wuerfel',2,1.15),('frucht',3,.92),('mango',4,1),('wuerfel',6,.95)],
+ 'kaffee':[('bohne1',3,1),('bohne2',4,1),('bohne2',5,1),('bohne1',6,1),('bohne1',7,1),('bohne2',8,1)],
+ 'himbeer':[('beere1',0,1),('beere2',1,1),('beere2',2,1),('beere1',3,1),('stueck1',4,1.15),('stueck2',5,1.1),('stueck1',7,1)],
+ 'nougat':[('nuss',0,1),('kern1',1,1),('nussschale',2,1),('kern2',3,1),('kern1',4,1),('nuss',5,1)],
+ 'mandel':[('mandel1',0,1),('mandel2',1,1),('mandel2',2,1),('mandel1',3,1),('mandel1',4,1),('mandel2',5,1)],
+ 'pistazie':[('pist1',0,1),('pist3',1,1),('pist2',2,1),('pist1',3,1),('pist2',4,1),('pist2',5,1)]}
+PLATZ=[(2,(.25,-.80,.2),.76,.04,.56),(5,(.1,-1.32,.3),.95,.2,0),(4,(.5,.5,0),.95,.1,0),(1,(1.2,-.7,.5),1,-.1,0),(0,(0,-.55,.2),.9,-.22,.1),(3,(.4,.45,-.1),.9,.34,0)] # Spekulatius, mixed as approved
+class Datei:
+    def __init__(s,n): s.n=n; s.b=bytearray(); s.i={}
+    def an(s,a): s.b+=b'\0'*(-len(s.b)%4); p=len(s.b); s.b+=a.tobytes(); return p
+    def netz(s,name,q,**kw):
+        v=q['v']; lo=v.min(0); w=float((v.max(0)-lo).max()); f=q['f'].ravel(); nn=q['n']/np.maximum(np.linalg.norm(q['n'],axis=1)[:,None],1e-9); k=2 if len(v)<65536 else 4
+        s.i[name]=dict(n=len(v),i=len(f),k=k,lo=[round(float(x),5) for x in lo],w=round(w,5),v=s.an(np.c_[np.round((v-lo)/w*65535),np.zeros(len(v))].astype(np.uint16)),nn=s.an(np.c_[np.round(nn*127),np.zeros(len(v))].astype(np.int8)),uv=s.an(np.round(np.clip(q['uv'],0,1)*65535).astype(np.uint16)),f=s.an(f.astype(np.uint16 if k==2 else np.uint32)),**kw)
+    def ende(s): open(f'{Z}m/{s.n}.bin','wb').write(s.b)
+bilder=[]
+def bild(name,gr,quelle=None):
+    q=D+(quelle or name)
+    if not os.path.exists(q+'_ao.png'): return
+    z=f'{Z}m/{name}'
+    if os.path.exists(z+'_r.webp') and os.path.getmtime(z+'_r.webp')>os.path.getmtime(q+'_ao.png'): return
+    def tu():
+        L=lambda a,m:Image.open(f'{q}_{a}.png').convert(m).resize((gr,gr),Image.LANCZOS if a!='ao' else Image.BICUBIC)
+        L('farbe','RGB').save(z+'_f.webp',quality=82,method=5); L('normal','RGB').save(z+'_n.avif',quality=72,subsampling='4:4:4',speed=6); a,r=L('ao','L'),L('rau','L'); Image.merge('RGB',(a,r,r)).save(z+'_r.webp',quality=74,method=5)
+    bilder.append(tu)
+B=Datei('basis'); S=dict(sorten=[]); fehlt=[]; BAU=json.load(open('film/bau.json'))['P']
+q=np.load(D+'splitter.npz'); B.netz('splitter',q,teil=q['teil'].tolist())
+q=np.load(D+'tuete.npz'); lo=np.minimum(q['a'].min(0),q['b'].min(0)); w=float((np.maximum(q['a'].max(0),q['b'].max(0))-lo).max()); P=lambda x:B.an(np.c_[np.round((x-lo)/w*65535),np.zeros(len(x))].astype(np.uint16)); N=lambda x:B.an(np.c_[np.round(x*127),np.zeros(len(x))].astype(np.int8))
+B.i['tuete']=dict(n=len(q['a']),i=q['f'].size,lo=lo.round(5).tolist(),w=round(w,5),a=P(q['a']),b=P(q['b']),na=N(q['na']),nb=N(q['nb']),f=B.an(q['f'].astype(np.uint16)))
+B.i['lut']=B.an(np.fromfile(D+'lut.bin',np.uint8))
+RN=160; RW=2.; gx,gz=np.meshgrid(np.linspace(-RW,RW,RN),np.linspace(-RW,RW,RN)); G=np.stack([gx,gz,gx*0],-1); S['rn'],S['rw']=RN,RW
+for i,n in enumerate(SORTEN):
+    sd=SEED[i]; F=AB[i]+.045*vn(G*1.4+sd)+.040*fbm(G*2.6,4,sd+1,.55)+.010*fbm(G*13,2,sd+2); e=dict(name=n,ab=AB[i],bruch=B.an(np.round(F*1e4).astype(np.int16)),da=True); S['sorten'].append(e); d=Datei(n)
+    zu=f'{D}{n}_zu.npz'
+    if os.path.exists(zu): q=np.load(zu); B.netz(n,q,ganz=int(q['stk'][0])*3); bild(n+'_zu',768)
+    else: fehlt.append(n+'_zu')
+    for a in 'hv':
+        x=a if n=='lebkuchen' else f'{n}_{a}'
+        if os.path.exists(f'{D}{x}_ao.png'): d.netz(a,np.load(f'{D}{x}.npz')); bild(f'{n}_{a}',1536,x)
+        else: e['da']=False; fehlt.append(x)
+    for m in dict.fromkeys(z[0] for z in T[n]):
+        if os.path.exists(f'{D}{m}_ao.png'): d.netz(m,np.load(f'{D}{m}.npz')); bild(m,768 if n in('lebkuchen','maracuja','himbeer') else 512)
+        else: e['da']=False; fehlt.append(m)
+    d.ende(); e['netze']=d.i
+B.ende(); S['netze']=B.i
+tiefe=[-3.5,2.6,-1.6,1.4,-5.5,3.4,-2.6,.8,-4.4,1.9,-6,.4]
+for art,pf in(('quer','film/pose40.json'),('hoch','film/pose40h.json')):
+    J=json.load(open(pf)); H=art=='hoch'; A=[]
+    for i,n in enumerate(SORTEN):
+        r=J['ruhe'][i]; L=[]
+        for j,(o,x,z,y,k,ro) in enumerate(BAU[i]['zu']):  # same placing rule as film_blocking.py
+            if H: X=x*r['s']*.62; Y=z*1.25; zz=-abs(tiefe[j%12]); k*=.8
+            else:
+                X=x*r['s']; Y=z; zz=tiefe[j%12]
+                if x<.4: zz=-abs(zz); X*={'kaffee':.74,'pistazie':.64}.get(n,.88)
+                else: X*=.74; zz=min(zz,1.2)
+                if zz>0: Y*=1.12; X*=1.03
+            f=1-zz/r['d']; L.append([[X*f,-zz,Y*f],k*(.90+.10*f),ro])
+        if n=='lebkuchen': U=[]; [U.append([T[n][j][0],[L[p][0][0]+dx*(1.6 if H else 1),L[p][0][1],L[p][0][2]+dz],L[j][1]*g,ro]) for j,(p,ro,g,dx,dz) in enumerate(PLATZ)]
+        else: U=[[m,L[p][0],L[p][1]*g,L[p][2]] for m,p,g in T[n]]
+        A.append(dict(s=r['s'],d=r['d'],ort=r['ort'],zu=[[m,[round(float(c),4) for c in p],round(float(k),4),[round(float(c),4) for c in ro]] for m,p,k,ro in U]))
+    f=np.array([x['kam'][:7]+[x['offen']]+x['clip']+[c for p in x['p'] for c in [float(p['da'])]+p['root'][:7]] for x in J['f']],np.float32); assert abs(np.array([p['root'][7] for x in J['f'] for p in x['p']])-1).max()<1e-6
+    f.tofile(f'{Z}m/{art}.bin'); S[art]=dict(ruhe=A,spur=json.load(open(f'final/{art}_spur.json')),breit=f.shape[1])
+json.dump(S,open(Z+'szene.json','w'),separators=(',',':'))
+with ThreadPoolExecutor(3) as p: list(p.map(lambda t:t(),bilder))
+print('fehlt',fehlt); print(sum(os.path.getsize(Z+'m/'+x) for x in os.listdir(Z+'m'))>>10,'KB',{n:sum(os.path.getsize(Z+'m/'+x) for x in os.listdir(Z+'m') if x.startswith(n))>>10 for n in SORTEN+['basis']})

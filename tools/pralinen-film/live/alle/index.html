@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Pralinen: Live 3D</title>
+<meta name="description" content="Vegane handgemachte Pralinen, Weihnachten 2026: Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und Marzipan.">
+<meta name="claude:search" content="The whole praline scroll film in live 3D: gift bag opens, seven vegan Christmas pralines crack open one after the other, all drop back into the bag. Real-time WebGL, can be turned by dragging, German and English.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#a9cdf0">
+<link rel="preload" href="hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Hanken Grotesk";src:url(hanken-grotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#24110a;color-scheme:light}*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#86b4e5;font:500 15px/1.4 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+#film{position:relative;height:2660vh}#buehne{position:sticky;top:0;height:100vh;height:100lvh;overflow:clip;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}#buehne.zieht{cursor:grabbing}#mass{position:absolute;height:100vh;height:100svh;width:0;visibility:hidden}
+#grund{position:absolute;inset:0;width:100%;height:100%}#bild{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}.da #bild{opacity:1}#warte{position:absolute;inset:0;margin:0;display:grid;place-items:center;font-weight:650}.da #warte{display:none}
+#worte{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none}
+.wort{position:absolute;left:50%;top:50%;transform-origin:0 0;visibility:hidden}.wort>div{display:grid;gap:16px;transform:translateY(-50%)}
+.hoch .wort:first-child>div,.hoch .wort:last-child>div{translate:0 16px}
+html[lang=de] .wort [lang=en],html[lang=en] .wort [lang=de]{display:none}
+.wort h1,.wort h2,.wort p{margin:0}.wort h1,.wort h2{font-size:62px;font-weight:750;letter-spacing:-.035em;line-height:.96;text-wrap:balance}.wort p{font-size:20px;line-height:1.4;text-wrap:pretty}.wort h1{white-space:pre-line}.wort h1~p{line-height:1.05}.wort .klein{font-size:17px}
+#leiste{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;gap:6px;transition:opacity .25s}
+button{font:inherit;font-weight:650;color:var(--ink);background:#ffffffd9;border:0;border-radius:999px;min-height:44px;min-width:44px;padding:0 16px;cursor:pointer}button:hover{background:#fff}:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-aspect-ratio:9/10){#leiste{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}}
+body.still #leiste:not(:focus-within){opacity:0;pointer-events:none}
+#stand{align-self:center;font-weight:650;padding:0 6px}#stand:empty{display:none}
+@media(prefers-reduced-motion:reduce){#leiste{transition:none}}
+</style><noscript><style>#film,#buehne{height:auto}.wort{position:static;visibility:visible;padding:24px}.wort>div{transform:none}#worte{position:static}#leiste,canvas{display:none}</style></noscript></head><body>
+<main id="film"><i id="mass"></i><div id="buehne"><canvas id="grund"></canvas><canvas id="bild" role="img" aria-label="Pralinen, die sich beim Scrollen öffnen"></canvas><p id="warte">Pralinen werden geladen</p><div id="worte">
+<section class="wort"><div lang="de"><h1>Vegane
+Handgemachte
+Pralinen</h1><p>Weihnachten 2026</p></div><div lang="en"><h1>Vegan
+Handmade
+Pralines</h1><p>Christmas 2026</p></div></section>
+<section class="wort"><div lang="de"><h2>Spekulatius</h2><p>Spekulatiusfüllung mit Orangenabrieb und echter Vanille, ummantelt mit Zartbitterschokolade, dekoriert mit Spekulatiusbröseln.</p></div><div lang="en"><h2>Speculoos</h2><p>Speculoos filling with orange zest and real vanilla, coated in dark chocolate, topped with speculoos crumbs.</p></div></section>
+<section class="wort"><div lang="de"><h2>Mango-<br>Maracuja</h2><p>Mango-Maracuja-Füllung, ummantelt mit Zartbitterschokolade, dekoriert mit goldenen Zuckerkristallen.</p></div><div lang="en"><h2>Mango and passion fruit</h2><p>Mango and passion fruit filling, coated in dark chocolate, topped with golden sugar crystals.</p></div></section>
+<section class="wort"><div lang="de"><h2>Kaffee</h2><p>Kaffeefüllung, ummantelt mit Zartbitterschokolade, bestäubt mit Kakaopulver.</p></div><div lang="en"><h2>Coffee</h2><p>Coffee filling, coated in dark chocolate, dusted with cocoa powder.</p></div></section>
+<section class="wort"><div lang="de"><h2>Himbeere</h2><p>Himbeerfüllung, ummantelt mit Zartbitterschokolade, dekoriert mit gefriergetrockneter Himbeere.</p></div><div lang="en"><h2>Raspberry</h2><p>Raspberry filling, coated in dark chocolate, topped with freeze-dried raspberry.</p></div></section>
+<section class="wort"><div lang="de"><h2>Nougat</h2><p>Haselnussnougat, ummantelt mit Zartbitterschokolade, dekoriert mit Krokant.</p></div><div lang="en"><h2>Nougat</h2><p>Hazelnut nougat, coated in dark chocolate, topped with brittle.</p></div></section>
+<section class="wort"><div lang="de"><h2>Marzipan mit Mandel</h2><p>Mandelmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer gebrannten Mandel.</p><p class=klein>In deiner Tüte ist eine der beiden Marzipansorten.</p></div><div lang="en"><h2>Marzipan with almond</h2><p>Almond marzipan, coated in dark chocolate, topped with a candied almond.</p><p class=klein>Your bag holds one of the two marzipan varieties.</p></div></section>
+<section class="wort"><div lang="de"><h2>Marzipan mit Pistazie</h2><p>Pistazienmarzipan, ummantelt mit Zartbitterschokolade, dekoriert mit einer halben Pistazie.</p><p class=klein>In deiner Tüte ist eine der beiden Marzipansorten.</p></div><div lang="en"><h2>Marzipan with pistachio</h2><p>Pistachio marzipan, coated in dark chocolate, topped with half a pistachio.</p><p class=klein>Your bag holds one of the two marzipan varieties.</p></div></section>
+<section class="wort"><div lang="de"><h2>Frohe Weihnachten</h2><p>Spekulatius, Mango-Maracuja, Kaffee, Himbeere, Nougat und eine der beiden Marzipansorten.</p></div><div lang="en"><h2>Merry Christmas</h2><p>Speculoos, mango and passion fruit, coffee, raspberry, nougat and one of the two marzipans.</p></div></section>
+</div></div></main>
+<div id="leiste"><span id="stand"></span><button type="button" id="spiel">Abspielen</button><button type="button" id="sprache" lang="en">English</button></div>
+<script>const FARBEN=[["#d3e6fa", "#86b4e5"], ["#fa9d66", "#e8703a"], ["#ffd766", "#fbb91c"], ["#e6c2a2", "#cfa07a"], ["#fb93a6", "#ec5c7a"], ["#fbdcb8", "#efbd87"], ["#fcdcdf", "#f2b0b8"], ["#d5e3a8", "#b5cb78"], ["#d3e6fa", "#86b4e5"]]</script><script type="module" src="alle.min.js"></script>
+</body></html>
