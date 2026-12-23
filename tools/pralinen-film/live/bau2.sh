@@ -1,0 +1,1 @@
+cd live && npm/node_modules/.bin/esbuild alle.js --bundle --minify --format=esm --alias:three=./npm/node_modules/three/build/three.module.js --alias:three/addons=./npm/node_modules/three/examples/jsm --outfile=alle/alle.min.js --log-level=warning
