@@ -36,7 +36,9 @@ def bild(name,gr,quelle=None):
     bilder.append(tu)
 B=Datei('basis'); S=dict(sorten=[]); fehlt=[]; BAU=json.load(open('film/bau.json'))['P']
 q=np.load(D+'splitter.npz'); B.netz('splitter',q,teil=q['teil'].tolist())
-q=np.load(D+'tuete.npz'); lo=np.minimum(q['a'].min(0),q['b'].min(0)); w=float((np.maximum(q['a'].max(0),q['b'].max(0))-lo).max()); P=lambda x:B.an(np.c_[np.round((x-lo)/w*65535),np.zeros(len(x))].astype(np.uint16)); N=lambda x:B.an(np.c_[np.round(x*127),np.zeros(len(x))].astype(np.int8))
+q=dict(np.load(D+'tuete.npz')); z=q['b'][:,2]; x=np.clip((z-1.2)/(z.max()-1.2),0,1); q['b'][:,2]=z+1.75*x**1.5  # open film keeps nearly its closed height (9.7 of 10.1)
+q['nb']=q['nb']/np.c_[np.ones((len(z),2)),1+1.75*1.5*x**.5/(z.max()-1.2)]; q['nb']/=np.linalg.norm(q['nb'],axis=1)[:,None]+1e-9
+lo=np.minimum(q['a'].min(0),q['b'].min(0)); w=float((np.maximum(q['a'].max(0),q['b'].max(0))-lo).max()); P=lambda x:B.an(np.c_[np.round((x-lo)/w*65535),np.zeros(len(x))].astype(np.uint16)); N=lambda x:B.an(np.c_[np.round(x*127),np.zeros(len(x))].astype(np.int8))
 B.i['tuete']=dict(n=len(q['a']),i=q['f'].size,lo=lo.round(5).tolist(),w=round(w,5),a=P(q['a']),b=P(q['b']),na=N(q['na']),nb=N(q['nb']),f=B.an(q['f'].astype(np.uint16)))
 B.i['lut']=B.an(np.fromfile(D+'lut.bin',np.uint8))
 RN=160; RW=2.; gx,gz=np.meshgrid(np.linspace(-RW,RW,RN),np.linspace(-RW,RW,RN)); G=np.stack([gx,gz,gx*0],-1); S['rn'],S['rw']=RN,RW
@@ -56,6 +58,17 @@ for i,n in enumerate(SORTEN):
 S['netze']=B.i; S['bilder']=B.bi; buendel.append(B)
 with ThreadPoolExecutor(3) as p: list(p.map(lambda t:t(),bilder))
 for d in buendel: [d.dazu(x) for x in d.namen]; d.ende()
+def qm(a,b): (w,x,y,z),(W,X,Y,Q)=(a[...,3],*(a[...,i] for i in range(3))),(b[...,3],*(b[...,i] for i in range(3))); return np.stack([w*X+x*W+y*Q-z*Y,w*Y-x*Q+y*W+z*X,w*Q+x*Y-y*X+z*W,w*W-x*X-y*Y-z*Q],-1)
+def achse(a,w): a=np.array(a)/np.linalg.norm(a); return np.c_[a[None]*np.sin(w/2)[:,None],np.cos(w/2)]
+def misch(a,b,u): b=b*(1 if a@b>=0 else -1); q=a*(1-u[:,None])+b*u[:,None]; return q/np.linalg.norm(q,axis=1)[:,None]
+def fluege(f,art):
+    '''flights out of and into the bag from fluege.py: one smooth curve each, nobody in anybody's way; the pralines sway instead of spinning'''
+    t=np.arange(len(f))/40
+    for ri,k0 in(('raus',56),('rein',371)):
+        d=np.load(f'live/roh/flug_{art}_{ri}.npz'); w=t<1.4 if ri=='raus' else t>371/40
+        for n,i in enumerate(d['W']):
+            j=11+i*8; u=d['u'][:,n]; x=np.clip((t-d['ts'][n])/d['d'][n],0,1); e=x**3*(x*(6*x-15)+10); a=f[k0,j:j+7].astype(float); rest=f[0 if ri=='raus' else -1,j+3:j+7].astype(float); q=misch(rest,a[3:],e) if ri=='raus' else misch(a[3:],rest,e)
+            s=np.sin(np.pi*x)**2; q=qm(achse([1,.3*(-1)**n,.5*(-1)**(n//2)],s*(.75 if n%2 else -.65)),q); f[w,j:j+3]=(d['P'][:,n]+(a[:3]-d['O'][n])*u[:,None])[w]; f[w,j+3:j+7]=q[w]
 tiefe=[-3.5,2.6,-1.6,1.4,-5.5,3.4,-2.6,.8,-4.4,1.9,-6,.4]
 for art,pf in(('quer','film/pose40.json'),('hoch','film/pose40h.json')):
     J=json.load(open(pf)); H=art=='hoch'; A=[]
@@ -73,6 +86,6 @@ for art,pf in(('quer','film/pose40.json'),('hoch','film/pose40h.json')):
         else: U=[[m,L[p][0],L[p][1]*g,L[p][2]] for m,p,g in T[n]]
         A.append(dict(s=r['s'],d=r['d'],ort=r['ort'],zu=[[m,[round(float(c),4) for c in p],round(float(k),4),[round(float(c),4) for c in ro]] for m,p,k,ro in U]))
     f=np.array([x['kam'][:7]+[x['offen']]+x['clip']+[c for p in x['p'] for c in [float(p['da'])]+p['root'][:7]] for x in J['f']],np.float32); assert abs(np.array([p['root'][7] for x in J['f'] for p in x['p']])-1).max()<1e-6
-    f.tofile(f'{Z}m/{art}.bin'); S[art]=dict(ruhe=A,spur=json.load(open(f'final/{art}_spur.json')),breit=f.shape[1])
+    fluege(f,art); f.tofile(f'{Z}m/{art}.bin'); S[art]=dict(ruhe=A,spur=json.load(open(f'final/{art}_spur.json')),breit=f.shape[1])
 json.dump(S,open(Z+'szene.json','w'),separators=(',',':'))
 print('fehlt',fehlt); print(sum(os.path.getsize(Z+'m/'+x) for x in os.listdir(Z+'m'))>>10,'KB',{n:sum(os.path.getsize(Z+'m/'+x) for x in os.listdir(Z+'m') if x.startswith(n))>>10 for n in SORTEN+['basis']})
